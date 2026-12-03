@@ -177,6 +177,28 @@ function convexHullPts(pts){
   lower.pop(); upper.pop();
   return lower.concat(upper);
 }
+/* rect luas-minimum via rotating calipers pada convex hull — frame "asli" bangunan */
+function minAreaRectOfPts(pts){
+  const hull=convexHullPts(pts);
+  if (hull.length<3) return null;
+  let best=null;
+  for (let i=0;i<hull.length;i++){
+    const a=hull[i], b=hull[(i+1)%hull.length];
+    const dx=b[0]-a[0], dy=b[1]-a[1];
+    const len=Math.hypot(dx,dy);
+    if (len<1e-6) continue;
+    const ang=Math.atan2(dy,dx);
+    const c=Math.cos(-ang), s=Math.sin(-ang);
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+    for (const p of pts){
+      const u=p[0]*c - p[1]*s, v=p[0]*s + p[1]*c;
+      if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v;
+    }
+    const w=Math.max(1,u1-u0), h=Math.max(1,v1-v0), area=w*h;
+    if (!best || area<best.area) best={angle:ang, w, h, area, u0, u1, v0, v1};
+  }
+  return best;
+}
 function polyAreaShoelace(pts){
   let s=0;
   for (let i=0;i<pts.length;i++){
@@ -228,6 +250,156 @@ function flattenSamplePatches(patches){
 /* debug opsional: set globalThis.__DETECT_DEBUG=1 sebelum memanggil deteksi */
 function ddbg(){
   if (typeof globalThis!=='undefined' && globalThis.__DETECT_DEBUG) console.log('[dbg]', ...arguments);
+}
+
+/* ============================================================
+ * Modul AI Bentuk Bangunan (v1.2) — boundary mengikuti bangunan
+ * Kandidat primitif dipasangkan ke komponen lalu dinilai dengan
+ * IoU piksel-akurat terhadap mask; model terbaik yang dipakai:
+ *   1) persegi-panjang 4 sudut (sudut dicari ±12° langkah 3°)
+ *   2) poligon ortogonal "Manhattan" untuk bangunan L/T/U
+ *   3) kontur tersederhana (bentuk tak beraturan)
+ * Aturan seleksi memfavoritkan bentuk sederhana sehingga atap
+ * berbentuk kotak selalu keluar sebagai kotak yang rapi (bukan
+ * segitiga/kontur bergerigi), dan sudut yang terpotong vegetasi/
+ * noise dipulihkan mengikuti bentuk bangunan sebenarnya.
+ * ============================================================ */
+function rotatePts(pts, ang, cx, cy){
+  const c=Math.cos(ang), s=Math.sin(ang), out=new Array(pts.length);
+  for (let i=0;i<pts.length;i++){
+    const dx=pts[i][0]-cx, dy=pts[i][1]-cy;
+    out[i]=[cx + dx*c - dy*s, cy + dx*s + dy*c];
+  }
+  return out;
+}
+function pointInPolyPx(px, py, poly){
+  let inside=false;
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++){
+    const xi=poly[i][0], yi=poly[i][1], xj=poly[j][0], yj=poly[j][1];
+    if (((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function polyRasterStats(isMask, bx0, by0, bx1, by1, poly, w, h){
+  const x0=Math.max(0,bx0), y0=Math.max(0,by0), x1=Math.min(w-1,bx1), y1=Math.min(h-1,by1);
+  let inter=0, maskN=0, polyN=0;
+  for (let y=y0;y<=y1;y++){
+    for (let x=x0;x<=x1;x++){
+      const im=isMask(x,y);
+      const ip=pointInPolyPx(x+0.5, y+0.5, poly);
+      if (im){ maskN++; if (ip) inter++; }
+      if (ip) polyN++;
+    }
+  }
+  const uni=maskN+polyN-inter;
+  return { iou: uni>0 ? inter/uni : 0, inter, maskN, polyN };
+}
+function rectCornersFromRot(rotPts, grow){
+  let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+  for (const q of rotPts){ if(q[0]<u0)u0=q[0]; if(q[0]>u1)u1=q[0]; if(q[1]<v0)v0=q[1]; if(q[1]>v1)v1=q[1]; }
+  u0-=grow; u1+=grow; v0-=grow; v1+=grow;
+  return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+}
+function manhattanPoly(simplePts, theta, cx, cy, nc){
+  if (!simplePts || simplePts.length<4) return null;
+  const R=rotatePts(simplePts, -theta, cx, cy);
+  const segs=[];
+  for (let i=0;i<R.length;i++){
+    const a=R[i], b=R[(i+1)%R.length];
+    const dx=b[0]-a[0], dy=b[1]-a[1];
+    const len=Math.hypot(dx,dy);
+    if (len<0.5) continue;
+    let dir, dev;
+    if (Math.abs(dx)>=Math.abs(dy)){ dir='H'; dev=Math.abs(Math.atan2(dy,dx)); }
+    else { dir='V'; dev=Math.abs(Math.atan2(dx,dy)); }
+    segs.push({dir, len, dev, coord: dir==='H' ? (a[1]+b[1])/2 : (a[0]+b[0])/2});
+  }
+  if (segs.length<4) return null;
+  let tot=0, non=0;
+  for (const sg of segs){ tot+=sg.len; if (sg.dev>0.44) non+=sg.len; }  // 0.44 rad ≈ 25°
+  if (non/tot>0.25){ ddbg('manhattan', 'tak-ortogonal', (non/tot).toFixed(2)); return null; }
+  let refX=0, refY=0;
+  for (const p of R){ refX+=p[0]; refY+=p[1]; }
+  refX/=R.length; refY/=R.length;
+  const lines=[];
+  for (const sg of segs){
+    if (lines.length && lines[lines.length-1].dir===sg.dir){
+      const L=lines[lines.length-1];
+      L.coord=(L.coord*L.len + sg.coord*sg.len)/(L.len+sg.len);
+      L.len+=sg.len;
+    } else lines.push({dir:sg.dir, len:sg.len, coord:sg.coord});
+  }
+  if (lines.length>2 && lines[0].dir===lines[lines.length-1].dir){
+    const f=lines[0], l=lines[lines.length-1];
+    f.coord=(f.coord*f.len + l.coord*l.len)/(f.len+l.len);
+    f.len+=l.len;
+    lines.pop();
+  }
+  if (lines.length<4 || lines.length%2!==0){ ddbg('manhattan', 'garis', lines.length); return null; }
+  // regangkan 1px keluar dari pusat agar tepi kembali ke garis bangunan
+  for (const L of lines){
+    const ref = L.dir==='H' ? refY : refX;
+    L.coord += (L.coord>=ref ? 1 : -1);
+  }
+  const corners=[];
+  for (let i=0;i<lines.length;i++){
+    const A=lines[i], B=lines[(i+1)%lines.length];
+    if (A.dir==='H' && B.dir==='V') corners.push([B.coord, A.coord]);
+    else if (A.dir==='V' && B.dir==='H') corners.push([A.coord, B.coord]);
+    else return null;
+  }
+  const out=rotatePts(corners, theta, cx, cy);
+  let ar=0;
+  for (let i=0;i<out.length;i++){ const a=out[i], b=out[(i+1)%out.length]; ar+=a[0]*b[1]-b[0]*a[1]; }
+  ar=Math.abs(ar)/2;
+  if (ar < nc*0.55 || ar > nc*1.7){ ddbg('manhattan', 'luas', ar.toFixed(0), 'nc='+nc); return null; }
+  return out;
+}
+function fitBuildingShape(contour, isCore, c, nc, mpp, w, h){
+  const raw=dpSimplify(contour, Math.max(1.2, Math.min(2.5, mpp*2)));
+  const raw2=dpSimplify(contour, Math.max(2.4, Math.min(4.5, mpp*4)));
+  const mar=minAreaRectOfPts(contour);
+  if (!mar) return {kind:'kontur', poly:raw, iou:0};
+  const th=mar.angle;
+  const bx0=c.minx-4, by0=c.miny-4, bx1=c.maxx+4, by1=c.maxy+4;
+  /* kuadran isi di frame kaliper: deteksi kuadran kosong (bentuk L/T/U) */
+  const cth=Math.cos(-th), sth=Math.sin(-th);
+  const q=[0,0,0,0];
+  for (let y=by0;y<=by1;y++){
+    for (let x=bx0;x<=bx1;x++){
+      if (x<0||y<0||x>=w||y>=h || !isCore(x,y)) continue;
+      const u=x*cth - y*sth, v=x*sth + y*cth;
+      if (u<mar.u0||u>mar.u1||v<mar.v0||v>mar.v1) continue;
+      const uc=(mar.u0+mar.u1)/2, vc=(mar.v0+mar.v1)/2;
+      q[(u>=uc?1:0) + (v>=vc?2:0)]++;
+    }
+  }
+  const qArea=(mar.w/2)*(mar.h/2);
+  const minQ=Math.min(q[0]/qArea, q[1]/qArea, q[2]/qArea, q[3]/qArea);
+  const corGrow=[[mar.u0-1,mar.v0-1],[mar.u1+1,mar.v0-1],[mar.u1+1,mar.v1+1],[mar.u0-1,mar.v1+1]];
+  const c2=Math.cos(th), s2=Math.sin(th);
+  const rectPoly=corGrow.map(p=>[p[0]*c2 - p[1]*s2, p[0]*s2 + p[1]*c2]);
+  const rectStats=polyRasterStats(isCore, bx0, by0, bx1, by1, rectPoly, w, h);
+  const coverage=rectStats.inter/Math.max(1,nc);
+  const evidence=nc/Math.max(1,mar.w*mar.h);
+  let pilih=null;
+  if (coverage>=0.88 && evidence>=0.55 && minQ>=0.25){
+    pilih={kind:'persegi', poly:rectPoly, iou:rectStats.iou};           // kotak; sudut rusak dipulihkan
+  } else {
+    const man=manhattanPoly(raw2, th, 0, 0, nc);                        // frame kaliper
+    if (man){
+      const manStats=polyRasterStats(isCore, bx0, by0, bx1, by1, man, w, h);
+      if (manStats.iou>=0.80 && manStats.inter/Math.max(1,nc)>=0.88){
+        pilih={kind:'ortogonal', poly:man, iou:manStats.iou};           // L/T/U rapi
+      }
+    }
+    if (!pilih){
+      const rawStats=polyRasterStats(isCore, bx0, by0, bx1, by1, raw, w, h);
+      pilih={kind:'kontur', poly:raw, iou:rawStats.iou};
+    }
+  }
+  ddbg('bentuk', 'cov='+coverage.toFixed(2), 'bukti='+evidence.toFixed(2), 'minQ='+minQ.toFixed(2), 'th='+(th*180/Math.PI).toFixed(0), 'pilih='+pilih.kind);
+  return pilih;
 }
 
 /* ============================================================
@@ -456,11 +628,15 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
       clsScore=Math.max(0,Math.min(1,0.25+1.3*Math.min(1,contrast/45)));
     }
     const conf=Math.round(Math.max(35,Math.min(99,45*shapeScore+25*edgeScore+30*clsScore)));
-    const poly=dpSimplify(contour,1.5);
+    /* Modul AI Bentuk: pasangkan primitif terbaik (persegi / ortogonal / kontur) */
+    const isCompPx=(x,y)=> (x>=0&&y>=0&&x<w&&y<h && lab[y*w+x]===c.id);
+    const shapeFit=fitBuildingShape(contour, isCorePx, c, nc, mpp, w, h);
+    const poly=shapeFit.poly;
     if (poly.length<3){ ddbg('L'+level, 'poly-pendek', ccx.toFixed(0), ccy.toFixed(0)); return; }
     accepted.push({ polyPx:poly, cx:ccx, cy:ccy, n:nc, bw, bh,
       minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy,
-      mode:supervisedMode?'scp':'klasik', atap, conf, rectFill, level });
+      mode:supervisedMode?'scp':'klasik', atap, conf, rectFill, level,
+      shape:shapeFit.kind, shapeIoU:Math.round(shapeFit.iou*100)/100 });
   }
 
   /* ---------- evaluasi bertingkat (pecah blob gabungan) ---------- */

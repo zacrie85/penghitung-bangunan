@@ -21,7 +21,7 @@ function makeResult(polyLL, luasM2, sumber, extra){
     keliling: ringPerimeterM(polyLL),
     sumber: sumber || '-'
   };
-  if (extra){ r.atap=extra.atap; r.conf=extra.conf; }
+  if (extra){ r.atap=extra.atap; r.conf=extra.conf; r.shape=extra.shape; r.shapeIoU=extra.iou; }
   return r;
 }
 function makeResultMulti(outer, holes, sumber){
@@ -46,7 +46,8 @@ function renderResults(){
     const poly=L.polygon(layers, {
       color:'#00e5ff', weight:1.6, fillColor:'#00e5ff', fillOpacity:0.14
     }).bindTooltip('<b>Bangunan #'+r.num+'</b><br>Luas ±'+num(r.luas,1)+' m²<br>Panjang × Lebar ±'+num(r.panjang,1)+' × '+num(r.lebar,1)+' m'+
-      (r.atap? '<br>Atap: '+r.atap+' · Keyakinan: '+(r.conf!=null?r.conf+'%':'-') : ''), {direction:'top', offset:[0,-8]});
+      (r.atap? '<br>Atap: '+r.atap+' · Keyakinan: '+(r.conf!=null?r.conf+'%':'-') : '')+
+      (r.shape? '<br>Bentuk: '+r.shape+' (IoU '+Math.round((r.shapeIoU||0)*100)+'%)' : ''), {direction:'top', offset:[0,-8]});
     poly.addTo(state.layerResults);
     if (showNum){
       const bb=ringBbox(r.poly);

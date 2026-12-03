@@ -44,12 +44,25 @@ const baseEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/servic
   maxZoom: 19, crossOrigin: true,
   attribution: 'Citra &copy; Esri, Maxar, Earthstar Geographics'
 });
+const baseCarto = L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+  maxZoom: 19, crossOrigin: true,
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+});
 baseOSM.addTo(map);
 state.layerResults = L.layerGroup().addTo(map);
 state.layerSamples = L.layerGroup().addTo(map);
+// jika tile peta OSM gagal dimuat berulang kali, beri tahu pengguna
+let osmFailCount=0, osmWarned=false;
+[baseOSM, baseCarto].forEach(l=>l.on('tileerror', ()=>{
+  osmFailCount++;
+  if (osmFailCount>=8 && !osmWarned){
+    osmWarned=true;
+    toast('Tile peta OSM sulit dimuat (koneksi/blokir). Ganti ke "OSM Cadangan — CARTO" atau "Satelit — Esri" di panel Peta Dasar.', 'err');
+  }
+}));
 
-function currentBase(){ return state.base === 'sat' ? baseEsri : baseOSM; }
-function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : 'OpenStreetMap'; }
+function currentBase(){ return state.base === 'sat' ? baseEsri : (state.base === 'carto' ? baseCarto : baseOSM); }
+function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : (state.base === 'carto' ? 'OSM Cadangan (CARTO)' : 'OpenStreetMap'); }
 
 document.querySelectorAll('input[name=base]').forEach(r => r.addEventListener('change', () => {
   state.base = r.value;

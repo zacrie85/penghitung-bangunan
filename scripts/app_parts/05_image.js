@@ -1,6 +1,7 @@
 /* ================= Deteksi dari peta saat ini ================= */
 function tileUrlFor(base, z, x, y){
   if (base==='sat') return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
+  if (base==='carto') return 'https://basemaps.cartocdn.com/rastertiles/voyager/'+z+'/'+x+'/'+y+'.png';
   return 'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';
 }
 async function fetchTile(url){
@@ -188,7 +189,7 @@ async function runDetectionFromMap(){
     await tick();
     const list=comps.map(c=>{
       const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
-      return makeResult(polyLL, c.n*mpp*mpp, currentBaseName()+' (deteksi citra)', {atap:c.atap, conf:c.conf});
+      return makeResult(polyLL, c.n*mpp*mpp, currentBaseName()+' (deteksi citra)', {atap:c.atap, conf:c.conf, shape:c.shape, iou:c.shapeIoU});
     });
     addResults(list, { sumber:'Deteksi citra — '+currentBaseName(), zoom:z, mpp:mpp });
   }catch(err){
@@ -322,7 +323,7 @@ async function runDetectionFromImage(){
     await tick();
     const list=comps.map(c=>{
       const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
-      return makeResult(polyLL, c.n*mpp*mpp, 'Citra terunggah', {atap:c.atap, conf:c.conf});
+      return makeResult(polyLL, c.n*mpp*mpp, 'Citra terunggah', {atap:c.atap, conf:c.conf, shape:c.shape, iou:c.shapeIoU});
     });
     addResults(list, { sumber:'Deteksi citra terunggah (±'+mpp.toFixed(2)+' m/px)', zoom:'-', mpp:mpp });
   }catch(err){
