@@ -148,6 +148,7 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 
 ## 🗓️ Riwayat Versi
 
+- **v1.3.1** — Audit menyeluruh & stabilisasi: pembatas jumlah tile AI untuk area luas (maks 24 tile, resolusi menyesuaikan + notifikasi), tombol "pakai model bawaan lagi" setelah memuat model pribadi, perbaikan poligon persegi untuk model tanpa segmentasi; diverifikasi uji fungsional penuh (muat bersih tanpa error console, filter boundary 100%, KML valid, Excel OK, mesin klasik & AI & OBB).
 - **v1.3.0** — Mode AI Jaringan Saraf: YOLOv8s-seg bangunan bawaan (INT8 11 MB, MIT) berjalan offline di browser via onnxruntime-web; tile adaptif + satelit Esri otomatis; gaya boundary Poligon atau Kotak Berorientasi (OBB, rotating calipers); dukungan model .onnx pengguna (detect/seg/OBB + rotated NMS) tersimpan di IndexedDB.
 - **v1.2.1** — Layer utama OSM via CARTO (server OSMF menolak aplikasi dengan 403); probe otomatis: OSM resmi yang ditolak 403 langsung dialihkan ke CARTO + notifikasi; deteksi tile OSM 403 → fallback otomatis tile CARTO.
 - **v1.2.0** — AI Bentuk Bangunan (boundary mengikuti bangunan: kaliper rect, poligon ortogonal L/T/U, pemulihan sudut terpotong, seleksi berbasis IoU+kuadran); semua pustaka disematkan inline (tidak bergantung CDN, aplikasi pasti terbuka); layer cadangan OSM CARTO + peringatan otomatis bila tile OSM gagal.

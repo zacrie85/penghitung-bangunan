@@ -348,10 +348,16 @@ async function runAIDetection(){
     const conf=Math.max(0.15, Math.min(0.6, 0.55-0.04*sens));
     // ukuran tile adaptif: naikskala ke ~0.3 m/px (setara zoom 19) agar atap kecil tetap terbaca model
     const aiScale=Math.min(4, Math.max(1, (world.mpp||0.3)/0.3));
-    const ts=Math.max(160, Math.round(640/aiScale));
+    let ts=Math.max(160, Math.round(640/aiScale));
     AI.mtype=(($('aiMType')||{}).value)||'auto';
     const aiBStyle=((document.querySelector('input[name=aiBStyle]:checked')||{}).value)||'poly';
-    const tiles=aiTiles(canvas, ts);
+    let tiles=aiTiles(canvas, ts);
+    // pengaman area luas: batasi jumlah tile agar waktu tetap wajar
+    if (tiles.length>24){
+      ts=Math.max(320, Math.ceil(Math.sqrt(canvas.width*canvas.height/24)));
+      tiles=aiTiles(canvas, ts);
+      toast('Area deteksi besar — resolusi AI dikurangi (tile '+ts+' px) agar waktu tetap wajar. Untuk hasil terbaik, gunakan boundary yang lebih kecil.', 'warn');
+    }
     const opts=optsFromUI();
     // per tile: inferensi → dekode → mask → poligon koordinat kanvas
     let cands=[], obbMode=false;
@@ -436,7 +442,16 @@ $('aiModelFile').addEventListener('change', async (ev)=>{
     const saved=await idbGet('user_model');
     if (saved && saved.bytes){
       AI.userBytes=saved.bytes; AI.userName=saved.name;
-      aiStatus('Model pribadi tersimpan: <b>'+esc(saved.name)+'</b> — akan dipakai pada deteksi AI berikutnya.<br><span class="hint">Model bawaan: YOLOv8s-seg INT8 (11 MB).</span>');
+      aiStatus('Model pribadi tersimpan: <b>'+esc(saved.name)+'</b> — akan dipakai pada deteksi AI berikutnya. <a href="#" id="aiResetModel">pakai model bawaan lagi</a><br><span class="hint">Model bawaan: YOLOv8s-seg INT8 (11 MB).</span>');
+      const rst=document.getElementById('aiResetModel');
+      if (rst) rst.addEventListener('click', async (ev)=>{
+        ev.preventDefault();
+        await idbDel('user_model');
+        AI.userBytes=null; AI.userName=null;
+        if (AI.session){ try{ await AI.session.release(); }catch(e){} AI.session=null; }
+        aiStatus('Kembali ke model bawaan YOLOv8s-seg INT8 (11 MB). Runtime dimuat ulang saat deteksi berikutnya.');
+        toast('Model pribadi dihapus — model bawaan dipakai lagi.', 'ok');
+      });
     }
   }catch(e){}
 })();
