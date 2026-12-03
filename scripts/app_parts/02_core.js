@@ -12,7 +12,7 @@ const APP_NAME = 'Penghitung Bangunan Otomatis';
 
 /* ================= State ================= */
 const state = {
-  base: 'osm',
+  base: 'carto',
   dmode: 'map',
   boundaryRings: null,       // [ [ [lat,lng], ... ], ... ] (rings luar saja)
   boundaryLayer: null,
@@ -48,26 +48,46 @@ const baseCarto = L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager
   maxZoom: 19, crossOrigin: true,
   attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
 });
-baseOSM.addTo(map);
+currentBase().addTo(map);
 state.layerResults = L.layerGroup().addTo(map);
 state.layerSamples = L.layerGroup().addTo(map);
-// jika tile peta OSM gagal dimuat berulang kali, beri tahu pengguna
-let osmFailCount=0, osmWarned=false;
+// jika tile peta gagal dimuat berulang kali (jaringan/blokir), beri tahu pengguna
+let mapFailCount=0, mapWarned=false;
 [baseOSM, baseCarto].forEach(l=>l.on('tileerror', ()=>{
-  osmFailCount++;
-  if (osmFailCount>=8 && !osmWarned){
-    osmWarned=true;
-    toast('Tile peta OSM sulit dimuat (koneksi/blokir). Ganti ke "OSM Cadangan — CARTO" atau "Satelit — Esri" di panel Peta Dasar.', 'err');
+  mapFailCount++;
+  if (mapFailCount>=8 && !mapWarned){
+    mapWarned=true;
+    toast('Tile peta gagal dimuat (koneksi/blokir). Coba layer lain di panel Peta Dasar (CARTO atau Satelit Esri).', 'err');
   }
 }));
+/* Server OSM resmi (OSMF) menolak sebagian aplikasi dengan 403 "Access blocked"
+ * sesuai kebijakan penggunaan tile. Saat pengguna memilih OSM resmi, uji dulu
+ * satu tile; jika ditolak, kembalikan otomatis ke OSM via CARTO (data sama). */
+function probeOsmOfficial(){
+  const c=map.getCenter(), z=map.getZoom(), n=Math.pow(2,z);
+  const x=Math.floor((c.lng+180)/360*n);
+  const latR=c.lat*Math.PI/180;
+  const y=Math.floor((1-Math.log(Math.tan(latR)+1/Math.cos(latR))/Math.PI)/2*n);
+  fetch('https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png', {mode:'cors'}).then(r=>{
+    if (r.status===403 || !r.ok){
+      toast('Server OSM resmi menolak akses aplikasi (403 "Access blocked"). Otomatis pindah ke "OpenStreetMap via CARTO" — data bangunan tetap OSM.', 'err');
+      state.base='carto';
+      const rb=document.querySelector('input[name=base][value=carto]');
+      if (rb) rb.checked=true;
+      map.removeLayer(baseOSM);
+      baseCarto.addTo(map);
+    }
+  }).catch(()=>{ /* jaringan macet → toast tileerror yang menangani */ });
+}
 
 function currentBase(){ return state.base === 'sat' ? baseEsri : (state.base === 'carto' ? baseCarto : baseOSM); }
-function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : (state.base === 'carto' ? 'OSM Cadangan (CARTO)' : 'OpenStreetMap'); }
+function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : (state.base === 'carto' ? 'OpenStreetMap (via CARTO)' : 'OpenStreetMap (resmi OSMF)'); }
 
 document.querySelectorAll('input[name=base]').forEach(r => r.addEventListener('change', () => {
   state.base = r.value;
-  map.removeLayer(baseOSM); map.removeLayer(baseEsri);
+  [baseOSM, baseEsri, baseCarto].forEach(l => map.removeLayer(l));
   currentBase().addTo(map);
+  if (r.value === 'osm') probeOsmOfficial();
 }));
 
 /* ================= Geodesi ================= */

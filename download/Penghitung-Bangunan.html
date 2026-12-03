@@ -82,6 +82,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 #toasts{position:fixed;right:14px;bottom:14px;z-index:3100;display:flex;flex-direction:column;gap:8px;max-width:320px}
 .toast{background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35);border-left:4px solid var(--pri)}
 .toast.err{border-left-color:var(--bad)}
+.toast.warn{border-left-color:#f59e0b}
 .toast.ok{border-left-color:var(--ok)}
 .hidden{display:none!important}
 /* ===== Mobile ===== */
@@ -99,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 <body>
 <header id="topbar">
   <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
-  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.2&nbsp;·&nbsp;Mesin SCP + AI Bentuk</span></div>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.2.1&nbsp;·&nbsp;Mesin SCP + AI Bentuk</span></div>
   <div class="chips">
     <span id="chipZoom" class="chip">Zoom –</span>
     <span id="chipCount" class="chip cnt">0 bangunan</span>
@@ -111,8 +112,8 @@ input[type=range]{width:100%;accent-color:var(--pri)}
     <details class="sec" open>
       <summary>🗺️ Peta Dasar</summary>
       <div class="sec-body">
-        <label class="radio"><input type="radio" name="base" value="osm" checked> OpenStreetMap (tampilkan bangunan)</label>
-        <label class="radio"><input type="radio" name="base" value="carto"> OSM Cadangan — CARTO (jika OSM macet)</label>
+        <label class="radio"><input type="radio" name="base" value="carto" checked> OpenStreetMap via CARTO (utama, andal)</label>
+        <label class="radio"><input type="radio" name="base" value="osm"> OpenStreetMap resmi (server OSMF, bisa 403)</label>
         <label class="radio"><input type="radio" name="base" value="sat"> Satelit — Esri World Imagery</label>
         <div id="zoomHint" class="hint"></div>
       </div>
@@ -285,7 +286,7 @@ const APP_NAME = 'Penghitung Bangunan Otomatis';
 
 /* ================= State ================= */
 const state = {
-  base: 'osm',
+  base: 'carto',
   dmode: 'map',
   boundaryRings: null,       // [ [ [lat,lng], ... ], ... ] (rings luar saja)
   boundaryLayer: null,
@@ -321,26 +322,46 @@ const baseCarto = L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager
   maxZoom: 19, crossOrigin: true,
   attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
 });
-baseOSM.addTo(map);
+currentBase().addTo(map);
 state.layerResults = L.layerGroup().addTo(map);
 state.layerSamples = L.layerGroup().addTo(map);
-// jika tile peta OSM gagal dimuat berulang kali, beri tahu pengguna
-let osmFailCount=0, osmWarned=false;
+// jika tile peta gagal dimuat berulang kali (jaringan/blokir), beri tahu pengguna
+let mapFailCount=0, mapWarned=false;
 [baseOSM, baseCarto].forEach(l=>l.on('tileerror', ()=>{
-  osmFailCount++;
-  if (osmFailCount>=8 && !osmWarned){
-    osmWarned=true;
-    toast('Tile peta OSM sulit dimuat (koneksi/blokir). Ganti ke "OSM Cadangan — CARTO" atau "Satelit — Esri" di panel Peta Dasar.', 'err');
+  mapFailCount++;
+  if (mapFailCount>=8 && !mapWarned){
+    mapWarned=true;
+    toast('Tile peta gagal dimuat (koneksi/blokir). Coba layer lain di panel Peta Dasar (CARTO atau Satelit Esri).', 'err');
   }
 }));
+/* Server OSM resmi (OSMF) menolak sebagian aplikasi dengan 403 "Access blocked"
+ * sesuai kebijakan penggunaan tile. Saat pengguna memilih OSM resmi, uji dulu
+ * satu tile; jika ditolak, kembalikan otomatis ke OSM via CARTO (data sama). */
+function probeOsmOfficial(){
+  const c=map.getCenter(), z=map.getZoom(), n=Math.pow(2,z);
+  const x=Math.floor((c.lng+180)/360*n);
+  const latR=c.lat*Math.PI/180;
+  const y=Math.floor((1-Math.log(Math.tan(latR)+1/Math.cos(latR))/Math.PI)/2*n);
+  fetch('https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png', {mode:'cors'}).then(r=>{
+    if (r.status===403 || !r.ok){
+      toast('Server OSM resmi menolak akses aplikasi (403 "Access blocked"). Otomatis pindah ke "OpenStreetMap via CARTO" — data bangunan tetap OSM.', 'err');
+      state.base='carto';
+      const rb=document.querySelector('input[name=base][value=carto]');
+      if (rb) rb.checked=true;
+      map.removeLayer(baseOSM);
+      baseCarto.addTo(map);
+    }
+  }).catch(()=>{ /* jaringan macet → toast tileerror yang menangani */ });
+}
 
 function currentBase(){ return state.base === 'sat' ? baseEsri : (state.base === 'carto' ? baseCarto : baseOSM); }
-function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : (state.base === 'carto' ? 'OSM Cadangan (CARTO)' : 'OpenStreetMap'); }
+function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : (state.base === 'carto' ? 'OpenStreetMap (via CARTO)' : 'OpenStreetMap (resmi OSMF)'); }
 
 document.querySelectorAll('input[name=base]').forEach(r => r.addEventListener('change', () => {
   state.base = r.value;
-  map.removeLayer(baseOSM); map.removeLayer(baseEsri);
+  [baseOSM, baseEsri, baseCarto].forEach(l => map.removeLayer(l));
   currentBase().addTo(map);
+  if (r.value === 'osm') probeOsmOfficial();
 }));
 
 /* ================= Geodesi ================= */
@@ -1323,7 +1344,7 @@ async function captureMapCanvas(){
   ctx.fillStyle='#9aa3ad'; ctx.fillRect(0,0,w,h);
   const tx0=Math.floor(pnw.x/256), tx1=Math.floor((pse.x-1)/256);
   const ty0=Math.floor(pnw.y/256), ty1=Math.floor((pse.y-1)/256);
-  let missing=0, total=0;
+  let missing=0, total=0, captureCartoFallback=false;
   const jobs=[];
   for (let ty=ty0; ty<=ty1; ty++){
     for (let tx=tx0; tx<=tx1; tx++){
@@ -1331,13 +1352,25 @@ async function captureMapCanvas(){
       if (ty<0 || ty>=Math.pow(2,z)){ continue; }
       total++;
       const wx=((tx%Math.pow(2,z))+Math.pow(2,z))%Math.pow(2,z);
-      jobs.push(fetchTile(tileUrlFor(state.base, z, wx, ty)).then(
-        bmp=>ctx.drawImage(bmp, px, py, ts, ts),
-        ()=>{ missing++; }
-      ));
+      jobs.push((async()=>{
+        try {
+          const bmp=await fetchTile(tileUrlFor(state.base, z, wx, ty));
+          ctx.drawImage(bmp, px, py, ts, ts);
+        } catch(e){
+          // OSM resmi sering menolak aplikasi (403) — fallback tile CARTO (data OSM sama)
+          if (state.base==='osm'){
+            try {
+              const bmp2=await fetchTile(tileUrlFor('carto', z, wx, ty));
+              ctx.drawImage(bmp2, px, py, ts, ts);
+              captureCartoFallback=true;
+            } catch(e2){ missing++; }
+          } else missing++;
+        }
+      })());
     }
   }
   await Promise.all(jobs);
+  if (captureCartoFallback) toast('Tile OSM resmi ditolak (403) — deteksi otomatis memakai tile OSM via CARTO.', 'warn');
   return { canvas, ctx, scale, pnw, z, missing, total };
 }
 function optsFromUI(){

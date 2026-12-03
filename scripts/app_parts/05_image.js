@@ -30,7 +30,7 @@ async function captureMapCanvas(){
   ctx.fillStyle='#9aa3ad'; ctx.fillRect(0,0,w,h);
   const tx0=Math.floor(pnw.x/256), tx1=Math.floor((pse.x-1)/256);
   const ty0=Math.floor(pnw.y/256), ty1=Math.floor((pse.y-1)/256);
-  let missing=0, total=0;
+  let missing=0, total=0, captureCartoFallback=false;
   const jobs=[];
   for (let ty=ty0; ty<=ty1; ty++){
     for (let tx=tx0; tx<=tx1; tx++){
@@ -38,13 +38,25 @@ async function captureMapCanvas(){
       if (ty<0 || ty>=Math.pow(2,z)){ continue; }
       total++;
       const wx=((tx%Math.pow(2,z))+Math.pow(2,z))%Math.pow(2,z);
-      jobs.push(fetchTile(tileUrlFor(state.base, z, wx, ty)).then(
-        bmp=>ctx.drawImage(bmp, px, py, ts, ts),
-        ()=>{ missing++; }
-      ));
+      jobs.push((async()=>{
+        try {
+          const bmp=await fetchTile(tileUrlFor(state.base, z, wx, ty));
+          ctx.drawImage(bmp, px, py, ts, ts);
+        } catch(e){
+          // OSM resmi sering menolak aplikasi (403) — fallback tile CARTO (data OSM sama)
+          if (state.base==='osm'){
+            try {
+              const bmp2=await fetchTile(tileUrlFor('carto', z, wx, ty));
+              ctx.drawImage(bmp2, px, py, ts, ts);
+              captureCartoFallback=true;
+            } catch(e2){ missing++; }
+          } else missing++;
+        }
+      })());
     }
   }
   await Promise.all(jobs);
+  if (captureCartoFallback) toast('Tile OSM resmi ditolak (403) — deteksi otomatis memakai tile OSM via CARTO.', 'warn');
   return { canvas, ctx, scale, pnw, z, missing, total };
 }
 function optsFromUI(){

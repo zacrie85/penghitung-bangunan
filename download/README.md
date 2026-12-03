@@ -6,6 +6,8 @@ Aplikasi desktop ringan (berbasis HTML, tanpa instalasi) untuk **menghitung juml
 
 **v1.2 — AI Bentuk Bangunan + aplikasi anti-gagal-muat:** boundary hasil deteksi kini **benar-benar mengikuti bentuk bangunan** (kotak rapi 4 sudut, poligon L/T/U yang ortogonal, sudut yang terpotong vegetasi dipulihkan). Seluruh pustaka aplikasi (Leaflet, JSZip, SheetJS) **disematkan di dalam file** — tidak bergantung CDN lagi, sehingga peta pasti bisa dibuka; tersedia pula layer cadangan **OSM CARTO** bila tile.openstreetmap.org terblokir/lambat.
 
+**v1.2.1 — Peta dasar OSM via CARTO sebagai utama:** server OSM resmi (OSMF) kini sering **menolak aplikasi dengan 403 "Access blocked"**. Layer utama menjadi **OpenStreetMap via CARTO** (data OSM yang sama, termasuk bangunan, CDN yang ramah aplikasi); OSM resmi tetap tersedia namun **diuji otomatis** — bila ditolak 403, aplikasi langsung pindah ke CARTO dengan notifikasi. Deteksi "dari peta saat ini" ikut dilindungi: tile OSM yang ditolak otomatis diganti tile CARTO.
+
 ![Deteksi bangunan pada citra satelit](img/deteksi-satelit.png)
 
 ---
@@ -131,6 +133,7 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 
 ## 🗓️ Riwayat Versi
 
+- **v1.2.1** — Layer utama OSM via CARTO (server OSMF menolak aplikasi dengan 403); probe otomatis: OSM resmi yang ditolak 403 langsung dialihkan ke CARTO + notifikasi; deteksi tile OSM 403 → fallback otomatis tile CARTO.
 - **v1.2.0** — AI Bentuk Bangunan (boundary mengikuti bangunan: kaliper rect, poligon ortogonal L/T/U, pemulihan sudut terpotong, seleksi berbasis IoU+kuadran); semua pustaka disematkan inline (tidak bergantung CDN, aplikasi pasti terbuka); layer cadangan OSM CARTO + peringatan otomatis bila tile OSM gagal.
 - **v1.1.0** — Mesin Deteksi v2 (gaya SCP QGIS): klasifikasi terbimbing berbasis sampel latihan (atap terang/gelap/bukan bangunan), verifikasi bentuk (PCA persegi-panjang, solidity, ExG vegetasi, kontras, homogenitas), pemecahan blob gabungan, parameter sadar-zoom; hasil kini menyertakan Jenis Atap & Keyakinan (%) di tooltip, Excel, dan KML/KMZ.
 - **v1.0.0** — Rilis pertama: peta OSM + satelit, impor/ekspor KMZ-KML, boundary manual, deteksi citra terang/gelap dengan nomor, ekspor Excel/KML/KMZ, mode data OSM (Overpass), georeferensi citra 2 titik.

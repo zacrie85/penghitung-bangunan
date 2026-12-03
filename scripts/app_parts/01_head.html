@@ -82,6 +82,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 #toasts{position:fixed;right:14px;bottom:14px;z-index:3100;display:flex;flex-direction:column;gap:8px;max-width:320px}
 .toast{background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35);border-left:4px solid var(--pri)}
 .toast.err{border-left-color:var(--bad)}
+.toast.warn{border-left-color:#f59e0b}
 .toast.ok{border-left-color:var(--ok)}
 .hidden{display:none!important}
 /* ===== Mobile ===== */
@@ -99,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 <body>
 <header id="topbar">
   <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
-  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.2&nbsp;·&nbsp;Mesin SCP + AI Bentuk</span></div>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.2.1&nbsp;·&nbsp;Mesin SCP + AI Bentuk</span></div>
   <div class="chips">
     <span id="chipZoom" class="chip">Zoom –</span>
     <span id="chipCount" class="chip cnt">0 bangunan</span>
@@ -111,8 +112,8 @@ input[type=range]{width:100%;accent-color:var(--pri)}
     <details class="sec" open>
       <summary>🗺️ Peta Dasar</summary>
       <div class="sec-body">
-        <label class="radio"><input type="radio" name="base" value="osm" checked> OpenStreetMap (tampilkan bangunan)</label>
-        <label class="radio"><input type="radio" name="base" value="carto"> OSM Cadangan — CARTO (jika OSM macet)</label>
+        <label class="radio"><input type="radio" name="base" value="carto" checked> OpenStreetMap via CARTO (utama, andal)</label>
+        <label class="radio"><input type="radio" name="base" value="osm"> OpenStreetMap resmi (server OSMF, bisa 403)</label>
         <label class="radio"><input type="radio" name="base" value="sat"> Satelit — Esri World Imagery</label>
         <div id="zoomHint" class="hint"></div>
       </div>
