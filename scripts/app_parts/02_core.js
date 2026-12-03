@@ -25,6 +25,8 @@ const state = {
   img: null,                 // {img:Image, w, h, overlay, url}
   geo: null,                 // {rr,ri,tx,ty,W,H} similarity transform px->merc
   geoPick: { A:null, B:null },
+  samples: { map:{light:[],dark:[],non:[]}, image:{light:[],dark:[],non:[]} },
+  layerSamples: null,
   lastRunMeta: null
 };
 
@@ -44,6 +46,7 @@ const baseEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/servic
 });
 baseOSM.addTo(map);
 state.layerResults = L.layerGroup().addTo(map);
+state.layerSamples = L.layerGroup().addTo(map);
 
 function currentBase(){ return state.base === 'sat' ? baseEsri : baseOSM; }
 function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : 'OpenStreetMap'; }

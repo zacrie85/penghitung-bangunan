@@ -7,12 +7,12 @@ function polyDimsM(polyLL){
   polyLL.forEach(p=>{ const x=p[1]*kx, y=p[0]*ky; n=Math.max(n,y); s=Math.min(s,y); w=Math.min(w,x); e=Math.max(e,x); });
   return { panjang:e-w, lebar:n-s };
 }
-function makeResult(polyLL, luasM2, sumber){
+function makeResult(polyLL, luasM2, sumber, extra){
   const dims=polyDimsM(polyLL);
   let lat=0, lng=0;
   polyLL.forEach(p=>{ lat+=p[0]; lng+=p[1]; });
   lat/=polyLL.length; lng/=polyLL.length;
-  return {
+  const r={
     poly: polyLL,
     centroid: [lat, lng],
     luas: luasM2,
@@ -21,6 +21,8 @@ function makeResult(polyLL, luasM2, sumber){
     keliling: ringPerimeterM(polyLL),
     sumber: sumber || '-'
   };
+  if (extra){ r.atap=extra.atap; r.conf=extra.conf; }
+  return r;
 }
 function makeResultMulti(outer, holes, sumber){
   const luas=ringAreaM2(outer) - holes.reduce((s,h)=>s+ringAreaM2(h),0);
@@ -43,7 +45,8 @@ function renderResults(){
     const layers=[r.poly].concat(r.holes||[]);
     const poly=L.polygon(layers, {
       color:'#00e5ff', weight:1.6, fillColor:'#00e5ff', fillOpacity:0.14
-    }).bindTooltip('<b>Bangunan #'+r.num+'</b><br>Luas ±'+num(r.luas,1)+' m²<br>Panjang × Lebar ±'+num(r.panjang,1)+' × '+num(r.lebar,1)+' m', {direction:'top', offset:[0,-8]});
+    }).bindTooltip('<b>Bangunan #'+r.num+'</b><br>Luas ±'+num(r.luas,1)+' m²<br>Panjang × Lebar ±'+num(r.panjang,1)+' × '+num(r.lebar,1)+' m'+
+      (r.atap? '<br>Atap: '+r.atap+' · Keyakinan: '+(r.conf!=null?r.conf+'%':'-') : ''), {direction:'top', offset:[0,-8]});
     poly.addTo(state.layerResults);
     if (showNum){
       const bb=ringBbox(r.poly);
@@ -55,17 +58,24 @@ function renderResults(){
   });
   const totalLuas=state.results.reduce((s,r)=>s+r.luas,0);
   const rata=state.results.length? totalLuas/state.results.length : 0;
+  const nT=state.results.filter(r=>r.atap==='Terang').length;
+  const nG=state.results.filter(r=>r.atap==='Gelap').length;
+  const nS=state.results.filter(r=>r.atap==='Sedang').length;
+  const withConf=state.results.filter(r=>r.conf!=null);
+  const rataConf=withConf.length? withConf.reduce((s,r)=>s+r.conf,0)/withConf.length : null;
   const meta=state.lastRunMeta||{};
   $('statsBox').innerHTML = state.results.length
     ? '<table>'+
       '<tr><td>Jumlah bangunan</td><td>'+state.results.length+'</td></tr>'+
+      '<tr><td>Atap terang / gelap / sedang</td><td>'+nT+' / '+nG+' / '+nS+'</td></tr>'+
+      (rataConf!=null? '<tr><td>Keyakinan rata-rata</td><td>'+Math.round(rataConf)+'%</td></tr>' : '')+
       '<tr><td>Total luas atap</td><td>'+num(totalLuas,0)+' m²</td></tr>'+
       '<tr><td>Rata-rata luas</td><td>'+num(rata,1)+' m²</td></tr>'+
       '<tr><td>Sumber</td><td>'+esc(meta.sumber||'-')+'</td></tr>'+
       '<tr><td>Zoom / resolusi</td><td>'+(meta.zoom==='-' ? (meta.mpp?('±'+meta.mpp.toFixed(2)+' m/px'):'-') : ('Z'+meta.zoom+(meta.mpp?(' · ±'+meta.mpp.toFixed(2)+' m/px'):'')))+'</td></tr>'+
       '<tr><td>Waktu</td><td>'+nowStr()+'</td></tr>'+
       '</table>'
-    : '<span class="status-warn">Tidak ada bangunan terdeteksi. Perbesar zoom (≥18), periksa boundary, atau naikkan sensitivitas.</span>';
+    : '<span class="status-warn">Tidak ada bangunan terdeteksi. Perbesar zoom (≥18), periksa boundary, naikkan sensitivitas, atau tambahkan sampel latihan.</span>';
   $('chipCount').textContent=state.results.length+' bangunan';
 }
 function clearResults(){
@@ -152,6 +162,8 @@ function kmlPlacemark(r){
      '<Data name="Panjang_m"><value>'+r.panjang.toFixed(1)+'</value></Data>'+
      '<Data name="Lebar_m"><value>'+r.lebar.toFixed(1)+'</value></Data>'+
      '<Data name="Keliling_m"><value>'+r.keliling.toFixed(1)+'</value></Data>'+
+     '<Data name="Jenis_Atap"><value>'+esc(r.atap||'-')+'</value></Data>'+
+     '<Data name="Keyakinan_persen"><value>'+(r.conf!=null?r.conf:'-')+'</value></Data>'+
      '<Data name="Sumber"><value>'+esc(r.sumber)+'</value></Data>'+
      '</ExtendedData>';
   x+='<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>'+kmlRing(r.poly)+'</coordinates></LinearRing></outerBoundaryIs>';
@@ -210,21 +222,23 @@ $('btnExpXlsx').addEventListener('click', ()=>{
     r.num, 'Bangunan '+pad3(r.num),
     Number(r.centroid[0].toFixed(7)), Number(r.centroid[1].toFixed(7)),
     Number(r.luas.toFixed(1)), Number(r.panjang.toFixed(1)), Number(r.lebar.toFixed(1)), Number(r.keliling.toFixed(1)),
-    r.sumber, state.lastRunMeta ? state.lastRunMeta.zoom : '-', nowStr()
+    r.atap||'-', r.conf!=null?r.conf:'-', r.sumber, state.lastRunMeta ? state.lastRunMeta.zoom : '-', nowStr()
   ]);
   if (typeof XLSX!=='undefined'){
     const wb=XLSX.utils.book_new();
-    const aoa=[['No','Nama','Latitude','Longitude','Luas (m2)','Panjang (m)','Lebar (m)','Keliling (m)','Sumber','Zoom','Waktu']].concat(rows);
+    const aoa=[['No','Nama','Latitude','Longitude','Luas (m2)','Panjang (m)','Lebar (m)','Keliling (m)','Jenis Atap','Keyakinan (%)','Sumber','Zoom','Waktu']].concat(rows);
     const ws=XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols']=[{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:11},{wch:10},{wch:11},{wch:26},{wch:7},{wch:17}];
+    ws['!cols']=[{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:11},{wch:10},{wch:11},{wch:11},{wch:12},{wch:26},{wch:7},{wch:17}];
     XLSX.utils.book_append_sheet(wb, ws, 'Bangunan');
     const totLuas=state.results.reduce((s,r)=>s+r.luas,0);
     const sum=XLSX.utils.aoa_to_sheet([
       ['Ringkasan Penghitungan Bangunan'],
-      ['Aplikasi', APP_NAME],
+      ['Aplikasi', APP_NAME+' (mesin deteksi v2 — gaya SCP)'],
       ['Waktu', nowStr()],
       ['Sumber data', state.lastRunMeta?state.lastRunMeta.sumber:'-'],
       ['Jumlah bangunan', state.results.length],
+      ['Atap terang', state.results.filter(r=>r.atap==='Terang').length],
+      ['Atap gelap', state.results.filter(r=>r.atap==='Gelap').length],
       ['Total luas atap (m2)', Number(totLuas.toFixed(1))],
       ['Rata-rata luas (m2)', Number((totLuas/Math.max(1,state.results.length)).toFixed(1))],
       ['Luas boundary (m2)', state.boundaryRings? Number(state.boundaryRings.reduce((s,r)=>s+ringAreaM2(r),0).toFixed(1)) : '-']
@@ -235,7 +249,7 @@ $('btnExpXlsx').addEventListener('click', ()=>{
     toast('Excel diekspor: '+state.results.length+' baris bangunan.', 'ok');
   } else {
     // fallback CSV
-    const head='No;Nama;Latitude;Longitude;Luas (m2);Panjang (m);Lebar (m);Keliling (m);Sumber;Zoom;Waktu';
+    const head='No;Nama;Latitude;Longitude;Luas (m2);Panjang (m);Lebar (m);Keliling (m);Jenis Atap;Keyakinan (%);Sumber;Zoom;Waktu';
     const csv='\uFEFF'+head+'\n'+rows.map(r=>r.map(v=>String(v).replace(/;/g,',')).join(';')).join('\n');
     download(new Blob([csv], {type:'text/csv;charset=utf-8'}), 'hasil-bangunan.csv');
     toast('Pustaka Excel tidak termuat — diekspor sebagai CSV (bisa dibuka Excel).', 'ok');

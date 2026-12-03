@@ -49,15 +49,101 @@ async function captureMapCanvas(){
 function optsFromUI(){
   const sens=parseFloat($('sens').value);
   return {
+    sens: sens,
     win: 25,
     k: Math.round(30 - 2.4*sens),
-    openIter: sens>=8 ? 1 : 2,
-    fillMin: Math.max(0.30, 0.62 - 0.03*sens),
     minM2: Math.max(1, parseFloat($('minM2').value)||15),
-    maxM2: Math.max(20, parseFloat($('maxM2').value)||5000),
-    maxDimM: 150
+    maxM2: Math.max(20, parseFloat($('maxM2').value)||2000),
+    maxDimM: 80
   };
 }
+
+/* ================= Sampel latihan (mesin gaya SCP) ================= */
+const SMP_LABEL={light:'Atap Terang',dark:'Atap Gelap',non:'Bukan Bangunan'};
+const SMP_DOT={light:{color:'#8a6d00',fill:'#ffd54f'},dark:{color:'#0b0f17',fill:'#4b5563'},non:{color:'#14532d',fill:'#16a34a'}};
+function currentSamples(){ return state.dmode==='image' ? state.samples.image : state.samples.map; }
+function updateSampleInfo(){
+  const s=currentSamples();
+  const nL=s.light.length, nD=s.dark.length, nN=s.non.length;
+  const mode=state.dmode==='image'?'citra':'peta';
+  const el=$('smpInfo');
+  if (!nL && !nD && !nN){ el.textContent='Belum ada sampel ('+mode+') — mesin klasik dipakai.'; return; }
+  let html='<b>Sampel ('+mode+'):</b> 🟡 terang '+nL+' · ⚫ gelap '+nD+' · 🟢 bukan '+nN;
+  if ((nL||nD) && !nN) html+='<br>⚠ Tambahkan juga contoh <b>Bukan Bangunan</b> (tanah/jalan/rumput) agar lahan kosong tidak ikut terhitung!';
+  if (!(nL||nD) && nN) html+='<br>⚠ Tambahkan contoh <b>atap</b> agar mesin tahu bangunan seperti apa yang dicari.';
+  if ((nL||nD) && nN) html+='<br><span class="status-ok">✔ Mesin SCP siap — deteksi akan jauh lebih akurat.</span>';
+  el.innerHTML=html;
+}
+async function getPatch7(latlng){
+  // kembalikan ImageData 7x7 di sekitar titik (dari tile peta atau citra terunggah)
+  if (state.dmode==='image'){
+    if (!state.img) throw new Error('Unggah citra dahulu (mode deteksi citra).');
+    const bb=state.img.overlay.getBounds();
+    const mW=llToMerc(bb.getNorth(), bb.getWest()), mE=llToMerc(bb.getNorth(), bb.getEast());
+    const mN=llToMerc(bb.getNorth(), bb.getWest()), mS=llToMerc(bb.getSouth(), bb.getWest());
+    const m=llToMerc(latlng.lat, latlng.lng);
+    const fx=(m.x-mW.x)/Math.max(1e-9,(mE.x-mW.x));
+    const fy=(mN.y-m.y)/Math.max(1e-9,(mN.y-mS.y));
+    const u=fx*state.img.w, v=fy*state.img.h;
+    const cnv=document.createElement('canvas'); cnv.width=7; cnv.height=7;
+    const cx=cnv.getContext('2d', {willReadFrequently:true});
+    cx.drawImage(state.img.img, Math.round(u)-3, Math.round(v)-3, 7, 7, 0, 0, 7, 7);
+    return cx.getImageData(0,0,7,7);
+  }
+  const z=Math.round(map.getZoom());
+  const p=map.project(latlng, z);
+  const tx=Math.floor(p.x/256), ty=Math.floor(p.y/256);
+  const ox=Math.round(p.x-tx*256), oy=Math.round(p.y-ty*256);
+  const key=state.base+'|'+z+'|'+tx+'|'+ty;
+  if (!state._tileCache || state._tileCache.key!==key){
+    const cnv=document.createElement('canvas'); cnv.width=768; cnv.height=768;
+    const cx=cnv.getContext('2d', {willReadFrequently:true});
+    cx.fillStyle='#9aa3ad'; cx.fillRect(0,0,768,768);
+    const jobs=[];
+    for (let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const nx=tx+dx, ny=ty+dy;
+      if (ny<0 || ny>=Math.pow(2,z)) continue;
+      const wx=((nx%Math.pow(2,z))+Math.pow(2,z))%Math.pow(2,z);
+      jobs.push(fetchTile(tileUrlFor(state.base, z, wx, ny)).then(
+        bmp=>cx.drawImage(bmp,(dx+1)*256,(dy+1)*256), ()=>{}
+      ));
+    }
+    await Promise.all(jobs);
+    state._tileCache={key, cnv};
+  }
+  const px=Math.max(0,Math.min(767,256+ox-3)), py=Math.max(0,Math.min(767,256+oy-3));
+  return state._tileCache.cnv.getContext('2d', {willReadFrequently:true}).getImageData(px,py,7,7);
+}
+async function addSampleClick(tool, latlng){
+  const cls= tool==='smpL' ? 'light' : (tool==='smpD' ? 'dark' : 'non');
+  try{
+    const id7=await getPatch7(latlng);
+    const px=[];
+    for (let i=0;i<49;i++) px.push([id7.data[i*4], id7.data[i*4+1], id7.data[i*4+2]]);
+    const bucket=currentSamples();
+    const dot=L.circleMarker(latlng, {radius:5, weight:2, color:SMP_DOT[cls].color, fillColor:SMP_DOT[cls].fill, fillOpacity:0.95}).addTo(state.layerSamples);
+    bucket[cls].push({px, at:[latlng.lat, latlng.lng], dot});
+    updateSampleInfo();
+    toast('Sampel "'+SMP_LABEL[cls]+'" ditambahkan ('+bucket[cls].length+'). Lanjutkan klik contoh lain, atau klik tombolnya lagi untuk selesai.', 'ok');
+  }catch(err){
+    toast('Gagal mengambil sampel: '+err.message, 'err');
+    if (state.tool) setTool(state.tool); // matikan mode
+  }
+}
+function clearSamplesCurrentMode(){
+  const mode=state.dmode==='image'?'image':'map';
+  const bucket=state.samples[mode];
+  ['light','dark','non'].forEach(cls=>{
+    bucket[cls].forEach(s=>{ if (s.dot) state.layerSamples.removeLayer(s.dot); });
+    bucket[cls]=[];
+  });
+  updateSampleInfo();
+  toast('Sampel mode '+(mode==='image'?'citra':'peta')+' dihapus.');
+}
+$('btnSmpL').addEventListener('click', ()=>setTool('smpL'));
+$('btnSmpD').addEventListener('click', ()=>setTool('smpD'));
+$('btnSmpN').addEventListener('click', ()=>setTool('smpN'));
+$('btnSmpClear').addEventListener('click', clearSamplesCurrentMode);
 async function runDetectionFromMap(){
   const z0=Math.round(map.getZoom());
   if (z0<16 && !confirm('Zoom saat ini '+z0+' (rekomendasi ≥ 18). Bangunan kecil bisa terlewat atau salah hitung. Tetap lanjutkan?')) return;
@@ -95,14 +181,14 @@ async function runDetectionFromMap(){
       return [(lp.x-cap.pnw.x)*cap.scale, (lp.y-cap.pnw.y)*cap.scale];
     };
     const bpx = state.boundaryRings ? state.boundaryRings.map(r=>r.map(p=>llPx(p[0],p[1]))) : null;
-    setProgress('Mendeteksi bangunan…');
+    setProgress('Mendeteksi bangunan (mesin v2 — verifikasi bentuk & sampel SCP)…');
     await tick(30);
-    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx);
+    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx, currentSamples());
     setProgress('Menyusun hasil…');
     await tick();
     const list=comps.map(c=>{
       const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
-      return makeResult(polyLL, c.n*mpp*mpp, currentBaseName()+' (deteksi citra)');
+      return makeResult(polyLL, c.n*mpp*mpp, currentBaseName()+' (deteksi citra)', {atap:c.atap, conf:c.conf});
     });
     addResults(list, { sumber:'Deteksi citra — '+currentBaseName(), zoom:z, mpp:mpp });
   }catch(err){
@@ -229,14 +315,14 @@ async function runDetectionFromImage(){
     const imgData=ctx.getImageData(0,0,w,h);
     const pxLL=(x,y)=>geoPxToLL(x*kScale, y*kScale);
     const bpx = state.boundaryRings ? state.boundaryRings.map(r=>r.map(p=>geoLLToPx(p[0],p[1]).map(c=>c/kScale))) : null;
-    setProgress('Mendeteksi bangunan…');
+    setProgress('Mendeteksi bangunan (mesin v2 — verifikasi bentuk & sampel SCP)…');
     await tick(30);
-    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx);
+    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx, currentSamples());
     setProgress('Menyusun hasil…');
     await tick();
     const list=comps.map(c=>{
       const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
-      return makeResult(polyLL, c.n*mpp*mpp, 'Citra terunggah');
+      return makeResult(polyLL, c.n*mpp*mpp, 'Citra terunggah', {atap:c.atap, conf:c.conf});
     });
     addResults(list, { sumber:'Deteksi citra terunggah (±'+mpp.toFixed(2)+' m/px)', zoom:'-', mpp:mpp });
   }catch(err){

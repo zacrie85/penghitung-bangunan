@@ -1,4 +1,15 @@
-/* ================= Deteksi: mesin Computer Vision ================= */
+/* ================= Deteksi v2 — mesin "gaya SCP" =================
+ * Mengadopsi pendekatan plugin QGIS Semi-Automatic Classification (SCP):
+ *  1) klasifikasi terbimbing dari sampel klik pengguna (atap terang,
+ *     atap gelap, bukan bangunan) — jarak kelas-minimum dinormalisasi
+ *     (mean+std per fitur r,g,b,saturasi,kecerahan);
+ *  2) verifikasi bentuk tiap komponen: persegi-panjang via PCA,
+ *     solidity (convex hull), aspek rasio, ketajaman tepi (Sobel),
+ *     indeks vegetasi ExG (buang pohon/rumput), homogenitas interior;
+ *  3) pemecahan blob gabungan lewat erosi bertingkat;
+ *  4) parameter skala mengikuti mpp (meter per piksel) -> sadar-zoom.
+ * Tanpa DOM — bisa diuji langsung di Node. */
+
 function boxMeanOf(I, W1, x, y, half, w, h){
   let x0=x-half, y0=y-half, x1=x+half, y1=y+half;
   if (x0<0)x0=0; if (y0<0)y0=0; if (x1>w-1)x1=w-1; if (y1>h-1)y1=h-1;
@@ -8,18 +19,30 @@ function boxMeanOf(I, W1, x, y, half, w, h){
 function morphOpen(mask, w, h, iter){
   let m=mask, tmp=new Uint8Array(w*h);
   for (let it=0; it<iter; it++){
-    // erode
+    // erosi
     for (let y=0;y<h;y++)for(let x=0;x<w;x++){
       const i=y*w+x;
       tmp[i] = (m[i] && x>0&&m[i-1] && x<w-1&&m[i+1] && y>0&&m[i-w] && y<h-1&&m[i+w] &&
                 m[i-w-1]&&m[i-w+1]&&m[i+w-1]&&m[i+w+1]) ? 1 : 0;
     }
-    // dilate
+    // dilasi
     for (let y=0;y<h;y++)for(let x=0;x<w;x++){
       const i=y*w+x;
       m[i] = (tmp[i] || (x>0&&tmp[i-1]) || (x<w-1&&tmp[i+1]) || (y>0&&tmp[i-w]) || (y<h-1&&tmp[i+w]) ||
               tmp[i-w-1]||tmp[i-w+1]||tmp[i+w-1]||tmp[i+w+1]) ? 1 : 0;
     }
+  }
+  return m;
+}
+function erodeMask(mask, w, h, iter){
+  let m=mask, tmp=new Uint8Array(w*h);
+  for (let it=0; it<iter; it++){
+    for (let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;
+      tmp[i] = (m[i] && x>0&&m[i-1] && x<w-1&&m[i+1] && y>0&&m[i-w] && y<h-1&&m[i+w] &&
+                m[i-w-1]&&m[i-w+1]&&m[i+w-1]&&m[i+w+1]) ? 1 : 0;
+    }
+    const t=m; m=tmp; tmp=t;
   }
   return m;
 }
@@ -118,74 +141,339 @@ function pointInRingsPx(x, y, ringsPx){
     return inside;
   });
 }
-/* Pipeline utama: ImageData -> komponen bangunan (ruang piksel) */
-function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings){
-  const w=imgData.width, h=imgData.height, data=imgData.data, N=w*h;
-  const gray=new Float32Array(N);
-  for (let i=0;i<N;i++){
-    const j=i*4;
-    gray[i]=0.299*data[j]+0.587*data[j+1]+0.114*data[j+2];
+/* ---- geometri bentuk (PCA + convex hull) ---- */
+function rotatedRectOfPts(pts){
+  if (pts.length<3) return null;
+  let sx=0, sy=0;
+  for (const p of pts){ sx+=p[0]; sy+=p[1]; }
+  const n=pts.length, mx=sx/n, my=sy/n;
+  let cxx=0, cyy=0, cxy=0;
+  for (const p of pts){ const dx=p[0]-mx, dy=p[1]-my; cxx+=dx*dx; cyy+=dy*dy; cxy+=dx*dy; }
+  cxx/=n; cyy/=n; cxy/=n;
+  const ang=0.5*Math.atan2(2*cxy, cxx-cyy);
+  const c=Math.cos(ang), s=Math.sin(ang);
+  let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+  for (const p of pts){
+    const u=p[0]*c+p[1]*s, v=-p[0]*s+p[1]*c;
+    if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v;
   }
+  return { cx:mx, cy:my, w:Math.max(1,u1-u0), h:Math.max(1,v1-v0), angle:ang };
+}
+function convexHullPts(pts){
+  if (pts.length<4) return pts.slice();
+  const p=pts.slice().sort((a,b)=> a[0]-b[0] || a[1]-b[1]);
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lower=[];
+  for (const pt of p){
+    while (lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], pt)<=0) lower.pop();
+    lower.push(pt);
+  }
+  const upper=[];
+  for (let i=p.length-1;i>=0;i--){
+    const pt=p[i];
+    while (upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], pt)<=0) upper.pop();
+    upper.push(pt);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+function polyAreaShoelace(pts){
+  let s=0;
+  for (let i=0;i<pts.length;i++){
+    const a=pts[i], b=pts[(i+1)%pts.length];
+    s += a[0]*b[1]-b[0]*a[1];
+  }
+  return Math.abs(s)/2;
+}
+/* ---- model kelas SCP: mean + std fitur [r,g,b,sat,kecerahan] (0..1) ---- */
+function buildClassModel(pxList){
+  const D=5, mu=new Float64Array(D), sd=new Float64Array(D).fill(0);
+  const n=pxList.length;
+  if (!n) return null;
+  for (const p of pxList){
+    const r=p[0]/255, g=p[1]/255, b=p[2]/255;
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    const s= mx>0 ? (mx-mn)/mx : 0;
+    const v=0.299*r+0.587*g+0.114*b;
+    const f=[r,g,b,s,v];
+    for (let k=0;k<D;k++) mu[k]+=f[k];
+  }
+  for (let k=0;k<D;k++) mu[k]/=n;
+  for (const p of pxList){
+    const r=p[0]/255, g=p[1]/255, b=p[2]/255;
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    const s= mx>0 ? (mx-mn)/mx : 0;
+    const v=0.299*r+0.587*g+0.114*b;
+    const f=[r,g,b,s,v];
+    for (let k=0;k<D;k++) sd[k]+=(f[k]-mu[k])*(f[k]-mu[k]);
+  }
+  for (let k=0;k<D;k++) sd[k]=Math.sqrt(sd[k]/n);
+  return { mu, sd, n };
+}
+function distToModel(m, r, g, b, s, v){
+  // jarak L1 dinormalisasi (Mahalanobis-lite)
+  return Math.abs(r-m.mu[0])/(m.sd[0]+0.05) +
+         Math.abs(g-m.mu[1])/(m.sd[1]+0.05) +
+         Math.abs(b-m.mu[2])/(m.sd[2]+0.05) +
+         Math.abs(s-m.mu[3])/(m.sd[3]+0.05) +
+         Math.abs(v-m.mu[4])/(m.sd[4]+0.05);
+}
+function flattenSamplePatches(patches){
+  const out=[];
+  for (const p of patches){
+    if (p && p.px) for (const q of p.px) out.push(q);
+  }
+  return out;
+}
+/* debug opsional: set globalThis.__DETECT_DEBUG=1 sebelum memanggil deteksi */
+function ddbg(){
+  if (typeof globalThis!=='undefined' && globalThis.__DETECT_DEBUG) console.log('[dbg]', ...arguments);
+}
+
+/* ============================================================
+ * Pipeline utama: ImageData -> daftar bangunan (ruang piksel)
+ * samples: { light:[{px:[[r,g,b],...]}, ...], dark:[...], non:[...] }
+ * ============================================================ */
+function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
+  const w=imgData.width, h=imgData.height, data=imgData.data, N=w*h;
+  opts=opts||{};
+  const sens=(opts.sens!=null)?opts.sens:5;
+
+  /* ---------- fitur dasar per piksel ---------- */
+  const gray=new Float32Array(N), satA=new Float32Array(N), vegA=new Uint8Array(N), grad=new Float32Array(N);
+  let gSum=0;
+  for (let i=0;i<N;i++){
+    const j=i*4, r=data[j], g=data[j+1], b=data[j+2];
+    const gr=0.299*r+0.587*g+0.114*b;
+    gray[i]=gr; gSum+=gr;
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    satA[i]= mx>0 ? (mx-mn)/mx : 0;
+    vegA[i]= (g>r+8 && g>b+8 && (2*g-r-b)>0.08*255) ? 1 : 0;  // indeks vegetasi ExG
+  }
+  const gMean=gSum/Math.max(1,N);
+
+  /* integral image untuk mean lokal */
   const W1=w+1;
   const I=new Float64Array(W1*(h+1));
   for (let y=0;y<h;y++){
     let rs=0;
     for (let x=0;x<w;x++){ rs+=gray[y*w+x]; I[(y+1)*W1+(x+1)]=I[y*W1+(x+1)]+rs; }
   }
-  const half=(opts.win>>1), k=opts.k;
-  const minPx=Math.max(9, opts.minM2/(mpp*mpp));
-  const maxPx=opts.maxM2/(mpp*mpp);
-  const maxDimPx=opts.maxDimM/mpp;
+  /* sadar-zoom: jendela mean lokal ~12,5 m fisik; ambang kontras naik
+   * saat zoom kasar (mpp besar) agar noise lahan tidak jadi kandidat */
+  const win=Math.max(9, Math.min(41, Math.round(12.5/mpp)));
+  const half=win>>1;
+  const k=Math.round(((opts.k!=null)?opts.k:18)*Math.min(1.5, 0.7+0.3*(mpp/0.5)));
 
-  const found=[];
-  ['bright','dark'].forEach(mode=>{
-    let mask=new Uint8Array(N);
+  /* Sobel gradient magnitude (ketajaman tepi) */
+  for (let y=1;y<h-1;y++){
+    for (let x=1;x<w-1;x++){
+      const i=y*w+x;
+      const a=gray[i-w-1],bq=gray[i-w],c=gray[i-w+1];
+      const d=gray[i-1],f=gray[i+1];
+      const gp=gray[i+w-1],gq=gray[i+w],hh=gray[i+w+1];
+      const gx=(c+2*f+hh)-(a+2*d+gp);
+      const gy=(gp+2*gq+hh)-(a+2*bq+c);
+      grad[i]=Math.min(255,(Math.abs(gx)+Math.abs(gy))/8);
+    }
+  }
+
+  /* ---------- model kelas ---------- */
+  const smp=samples||{light:[],dark:[],non:[]};
+  const mL=buildClassModel(flattenSamplePatches(smp.light));
+  const mD=buildClassModel(flattenSamplePatches(smp.dark));
+  const supervised=!!(mL||mD);
+
+  let dR=null, dN=null, F=1;
+  let cand=new Uint8Array(N);
+
+  if (supervised){
+    // jarak piksel ke kelas atap terang/gelap
+    dR=new Float32Array(N).fill(1e9);
+    const hasL=!!mL, hasD=!!mD;
+    for (let y=0;y<h;y++){
+      for (let x=0;x<w;x++){
+        const i=y*w+x, j=i*4;
+        const r=data[j]/255, g=data[j+1]/255, b=data[j+2]/255, s=satA[i], v=gray[i]/255;
+        let d=1e9;
+        if (hasL) d=Math.min(d, distToModel(mL,r,g,b,s,v));
+        if (hasD) d=Math.min(d, distToModel(mD,r,g,b,s,v));
+        dR[i]=d;
+      }
+    }
+    // model "bukan bangunan": dari sampel pengguna, atau otomatis
+    let mN=buildClassModel(flattenSamplePatches(smp.non));
+    if (!mN){
+      // otomatis: piksel jauh dari kelas atap (jarak > 8) diambil sebagai latar
+      const bg=[];
+      for (let i=0;i<N;i+=9){
+        if (dR[i]>8){ const j=i*4; bg.push([data[j],data[j+1],data[j+2]]); }
+      }
+      if (bg.length<80){ bg.length=0; for (let i=0;i<N;i+=17){ const j=i*4; bg.push([data[j],data[j+1],data[j+2]]); } }
+      mN=buildClassModel(bg);
+    }
+    dN=new Float32Array(N);
+    for (let y=0;y<h;y++){
+      for (let x=0;x<w;x++){
+        const i=y*w+x, j=i*4;
+        const r=data[j]/255, g=data[j+1]/255, b=data[j+2]/255, s=satA[i], v=gray[i]/255;
+        dN[i]=distToModel(mN,r,g,b,s,v);
+      }
+    }
+    // kandidat: jelas lebih dekat ke kelas atap daripada ke bukan-bangunan
+    F=0.55+0.06*sens;
+    for (let i=0;i<N;i++){
+      if (vegA[i]) continue;                       // vegetasi langsung buang
+      if (dR[i]<30 && dR[i]*F<dN[i]) cand[i]=1;
+    }
+  } else {
+    // klasik: kontras lokal terang/gelap, vegetasi dibuang
     for (let y=0;y<h;y++){
       for (let x=0;x<w;x++){
         const i=y*w+x, v=gray[i], mu=boxMeanOf(I,W1,x,y,half,w,h);
-        if (mode==='bright'){ if (v>mu+k) mask[i]=1; }
-        else { if (v<mu-k) mask[i]=1; }
+        if (vegA[i]) continue;
+        if (v>mu+k || v<mu-k) cand[i]=1;
       }
     }
-    mask=morphOpen(mask,w,h,opts.openIter);
-    const {lab, comps}=labelComponents(mask,w,h);
-    comps.forEach(c=>{
-      const bw=c.maxx-c.minx+1, bh=c.maxy-c.miny+1;
-      if (c.n<minPx || c.n>maxPx) return;
-      const fill=c.n/(bw*bh);
-      if (fill<opts.fillMin) return;
-      const aspect=Math.max(bw,bh)/Math.max(1,Math.min(bw,bh));
-      if (aspect>4.5) return;
-      if (Math.max(bw,bh)>maxDimPx) return;
-      if (!pointInRingsPx(c.cx, c.cy, boundaryPxRings)) return;
-      // telusuri tepi komponen
-      let sy=c.miny, sx=-1;
-      outer: for (let y=c.miny;y<=c.maxy;y++){
-        for (let x=c.minx;x<=c.maxx;x++){
-          if (mask[y*w+x] && lab[y*w+x]===c.id){ sy=y; sx=x; break outer; }
-        }
+  }
+
+  /* ---------- morfologi (skala mengikuti zoom/mpp) ---------- */
+  const openIter=Math.max(1, Math.min(3, Math.round(1.1/mpp)));
+  if (typeof globalThis!=='undefined' && globalThis.__DETECT_HOOK) globalThis.__DETECT_HOOK({cand:cand.slice(), w, h, openIter, morphOpen, labelComponents, gray});
+  morphOpen(cand,w,h,openIter);
+
+  /* ---------- parameter verifikasi (dari sensitivitas) ---------- */
+  const minPx=Math.max(9, (opts.minM2||15)/(mpp*mpp));
+  const maxPx=Math.min(N/2, (opts.maxM2||2000)/(mpp*mpp));
+  const maxDimPx=Math.min(400,(opts.maxDimM||80))/mpp;
+  const rectMin=Math.max(0.34, Math.min(0.6, 0.56-0.03*sens));
+  const solidMin=Math.max(0.30, rectMin-0.10);
+  const aspectMax=5.5;
+  const edgeThr=Math.max(6, 26-1.6*sens);
+  const vegFracMax=0.45;
+  const homMax=34+2.4*sens;
+
+  const accepted=[];
+  function overlapsAccepted(c){
+    for (const g of accepted){
+      const ix=Math.max(0, Math.min(c.maxx,g.maxx)-Math.max(c.minx,g.minx));
+      const iy=Math.max(0, Math.min(c.maxy,g.maxy)-Math.max(c.miny,g.miny));
+      if (ix*iy<=0) continue;
+      const aF=(c.maxx-c.minx)*(c.maxy-c.miny), aG=(g.maxx-g.minx)*(g.maxy-g.miny);
+      if (ix*iy/Math.max(1,Math.min(aF,aG))>0.55) return true;
+    }
+    return false;
+  }
+
+  function verifyComponent(c, lab, mask, level, supervisedMode){
+    if (c.n<minPx || c.n>maxPx){ ddbg('L'+level, 'ukuran', c.cx.toFixed(0), c.cy.toFixed(0), 'n='+c.n); return; }
+    const bw=c.maxx-c.minx+1, bh=c.maxy-c.miny+1;
+    if (Math.max(bw,bh)>maxDimPx){ ddbg('L'+level, 'maxDim', c.cx.toFixed(0), c.cy.toFixed(0), bw, bh); return; }
+    /* ---- INTI komponen: buang garis tepi/cincin kontras 1-2px ----
+     * Cincin kontras di sekitar objek kontras-tras ikut jadi kandidat
+     * (mu lokal terseret), sehingga komponen = interior + outline +
+     * cincin. Statistik & bentuk dihitung pada inti (erosi-1 via lab). */
+    let nc=0, sv=0, sv2=0, vc=0, sR=0, sG=0, sB=0, sS=0, scx=0, scy=0;
+    let sx0=-1, sy0=-1;
+    for (let y=c.miny;y<=c.maxy;y++){
+      const row=y*w;
+      for (let x=c.minx;x<=c.maxx;x++){
+        const i=row+x;
+        if (lab[i]!==c.id) continue;
+        const core = x>0&&y>0&&x<w-1&&y<h-1 &&
+          lab[i-1]===c.id && lab[i+1]===c.id && lab[i-w]===c.id && lab[i+w]===c.id &&
+          lab[i-w-1]===c.id && lab[i-w+1]===c.id && lab[i+w-1]===c.id && lab[i+w+1]===c.id;
+        if (!core) continue;
+        nc++; sv+=gray[i]; sv2+=gray[i]*gray[i]; vc+=vegA[i];
+        const j=i*4; sR+=data[j]; sG+=data[j+1]; sB+=data[j+2]; sS+=satA[i];
+        scx+=x; scy+=y;
+        if (sx0<0){ sx0=x; sy0=y; }
       }
-      if (sx<0) return;
-      const contour=traceContour((px,py)=>mask[py*w+px]&&lab[py*w+px]===c.id, w, h, sx, sy);
-      const poly=dpSimplify(contour, 1.5);
-      if (poly.length<3) return;
-      found.push({ polyPx:poly, cx:c.cx, cy:c.cy, n:c.n, bw, bh,
-        minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy, mode });
-    });
-  });
-  // dedupe overlap terang/gelap (objek sama terdeteksi dua kali)
-  found.sort((a,b)=>b.n-a.n);
-  const kept=[];
-  found.forEach(f=>{
-    const clash=kept.some(g=>{
-      const ix=Math.max(0, Math.min(f.maxx,g.maxx)-Math.max(f.minx,g.minx));
-      const iy=Math.max(0, Math.min(f.maxy,g.maxy)-Math.max(f.miny,g.miny));
-      const inter=ix*iy;
-      const aF=(f.maxx-f.minx)*(f.maxy-f.miny), aG=(g.maxx-g.minx)*(g.maxy-g.miny);
-      const smaller=Math.min(aF,aG);
-      return smaller>0 && inter/smaller>0.55;
-    });
-    if (!clash) kept.push(f);
-  });
-  return kept;
+    }
+    if (nc<Math.max(8, minPx*0.6)){ ddbg('L'+level, 'inti-kecil', c.cx.toFixed(0), c.cy.toFixed(0), nc); return; }
+    const ccx=scx/nc, ccy=scy/nc;
+    const meanV=sv/nc, stdV=Math.sqrt(Math.max(0,sv2/nc-meanV*meanV));
+    const vegFrac=vc/nc;
+    const meanR=sR/nc, meanG=sG/nc, meanB=sB/nc, meanS=sS/nc;
+    if (vegFrac>vegFracMax){ ddbg('L'+level, 'veg', ccx.toFixed(0), ccy.toFixed(0), vegFrac.toFixed(2)); return; }
+    if (stdV>homMax){ ddbg('L'+level, 'homogen', ccx.toFixed(0), ccy.toFixed(0), 'std='+stdV.toFixed(1), 'homMax='+homMax.toFixed(0)); return; }
+    // lahan gersang kecoklatan (klasik): syarat bentuk lebih tegas
+    const isBrown = !supervisedMode && meanS>0.20 && meanR>meanG && meanG>meanB && (meanR-meanB)>0.12*255;
+    const rectMinEff=rectMin+(isBrown?0.12:0);
+    /* ---- kontur INTI (bentuk sejati bangunan, tanpa cincin) ---- */
+    const isCorePx=(px,py)=>{
+      const q=py*w+px;
+      if (lab[q]!==c.id) return false;
+      return px>0&&py>0&&px<w-1&&py<h-1 &&
+        lab[q-1]===c.id && lab[q+1]===c.id && lab[q-w]===c.id && lab[q+w]===c.id &&
+        lab[q-w-1]===c.id && lab[q-w+1]===c.id && lab[q+w-1]===c.id && lab[q+w+1]===c.id;
+    };
+    const contour=traceContour(isCorePx, w, h, sx0, sy0);
+    if (contour.length<8){ ddbg('L'+level, 'kontur-pendek', ccx.toFixed(0), ccy.toFixed(0), nc); return; }
+    const rr=rotatedRectOfPts(contour);
+    if (!rr) return;
+    const rectFill=nc/(rr.w*rr.h);
+    if (rectFill<rectMinEff){ ddbg('L'+level, 'rectFill', ccx.toFixed(0), ccy.toFixed(0), rectFill.toFixed(2), '<', rectMinEff.toFixed(2), 'brown='+isBrown); return; }
+    const aspect=Math.max(rr.w,rr.h)/Math.max(1,Math.min(rr.w,rr.h));
+    if (aspect>aspectMax){ ddbg('L'+level, 'aspect', ccx.toFixed(0), ccy.toFixed(0), aspect.toFixed(1)); return; }
+    const hull=convexHullPts(contour);
+    const solid=nc/Math.max(1,polyAreaShoelace(hull));
+    if (solid<solidMin){ ddbg('L'+level, 'solidity', ccx.toFixed(0), ccy.toFixed(0), solid.toFixed(2), '<', solidMin.toFixed(2)); return; }
+    /* ---- kontras interior vs lingkungan (bbox luar) ----
+     * atap = beda jelas dengan sekitarnya; lahan kosong = nyaris sama */
+    let sAll=0, cAll=0;
+    for (let y=c.miny;y<=c.maxy;y++){
+      const row=y*w;
+      for (let x=c.minx;x<=c.maxx;x++){ const i=row+x; cAll++; sAll+=gray[i]; }
+    }
+    const meanOut=(cAll>nc)?(sAll-sv)/(cAll-nc):meanV;
+    const contrast=Math.abs(meanV-meanOut);
+    let marginC=0;
+    if (supervisedMode && dR && dN){
+      const iC=Math.round(ccy)*w+Math.round(ccx);
+      marginC=(dN[iC]-dR[iC])/Math.max(1e-3,dN[iC]);
+    }
+    const contrastMin=Math.max(8, 24-1.2*sens);
+    if (contrast<contrastMin && !(supervisedMode && marginC>0.5)){ ddbg('L'+level, 'kontras', ccx.toFixed(0), ccy.toFixed(0), contrast.toFixed(1), '<', contrastMin.toFixed(1), 'margin='+marginC.toFixed(2)); return; }
+    // ketajaman tepi (skor lunak): sampel gradien pada kontur inti
+    let es=0, ec=0;
+    for (let i=0;i<contour.length;i+=2){
+      const p=contour[i];
+      if (p[0]<1||p[1]<1||p[0]>=w-1||p[1]>=h-1) continue;
+      es+=grad[p[1]*w+p[0]]; ec++;
+    }
+    const edgeMean=ec? es/ec : 0;
+    if (!pointInRingsPx(ccx, ccy, boundaryPxRings)){ ddbg('L'+level, 'luar-boundary', ccx.toFixed(0), ccy.toFixed(0)); return; }
+    if (overlapsAccepted(c)){ ddbg('L'+level, 'tumpang-tindih', ccx.toFixed(0), ccy.toFixed(0), 'dengan', accepted.length); return; }
+    /* ---- klasifikasi atap + keyakinan ---- */
+    const atap = meanV>gMean*1.06 ? 'Terang' : (meanV<gMean*0.94 ? 'Gelap' : 'Sedang');
+    const shapeScore=Math.max(0,Math.min(1,(rectFill-rectMinEff)/Math.max(0.2,(0.92-rectMinEff))));
+    const edgeScore=Math.max(0,Math.min(1,edgeMean/55));
+    let clsScore;
+    if (supervisedMode){
+      clsScore=Math.max(0,Math.min(1,0.25+1.3*Math.max(0,marginC)));
+    } else {
+      clsScore=Math.max(0,Math.min(1,0.25+1.3*Math.min(1,contrast/45)));
+    }
+    const conf=Math.round(Math.max(35,Math.min(99,45*shapeScore+25*edgeScore+30*clsScore)));
+    const poly=dpSimplify(contour,1.5);
+    if (poly.length<3){ ddbg('L'+level, 'poly-pendek', ccx.toFixed(0), ccy.toFixed(0)); return; }
+    accepted.push({ polyPx:poly, cx:ccx, cy:ccy, n:nc, bw, bh,
+      minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy,
+      mode:supervisedMode?'scp':'klasik', atap, conf, rectFill, level });
+  }
+
+  /* ---------- evaluasi bertingkat (pecah blob gabungan) ---------- */
+  let prev=cand;
+  for (let level=0; level<3; level++){
+    if (level>0){
+      const eIt=Math.max(1, Math.min(3, Math.round(0.9/mpp)));
+      prev=erodeMask(prev,w,h,1);
+      if (!prev) break;
+    }
+    const {lab, comps}=labelComponents(prev,w,h);
+    for (const c of comps) verifyComponent(c, lab, prev, level, supervised);
+    // level berikut hanya berguna bila ada komponen besar yang ditolak bentuk
+  }
+  return accepted;
 }

@@ -96,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 <body>
 <header id="topbar">
   <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
-  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis</span></div>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.1&nbsp;·&nbsp;Mesin SCP</span></div>
   <div class="chips">
     <span id="chipZoom" class="chip">Zoom –</span>
     <span id="chipCount" class="chip cnt">0 bangunan</span>
@@ -153,10 +153,25 @@ input[type=range]{width:100%;accent-color:var(--pri)}
       <summary>⚙️ Parameter Deteksi</summary>
       <div class="sec-body">
         <div class="field"><label>Sensitivitas</label><input id="sens" type="range" min="1" max="10" step="1" value="5"><span class="val" id="sensVal">5</span></div>
-        <div class="hint">Tinggi = lebih banyak objek terdeteksi (atap terang &amp; gelap). Rendah = hanya objek sangat kontras.</div>
+        <div class="hint">Tinggi = lebih banyak objek lolos verifikasi. Dengan <b>sampel latihan</b>, sensitivitas mengatur keketatan margin klasifikasi.</div>
         <div class="field"><label>Luas minimum (m²)</label><input id="minM2" type="number" value="15" min="1" step="1"></div>
-        <div class="field"><label>Luas maksimum (m²)</label><input id="maxM2" type="number" value="5000" min="10" step="1"></div>
+        <div class="field"><label>Luas maksimum (m²)</label><input id="maxM2" type="number" value="2000" min="10" step="1"></div>
+        <div class="hint">Luas maksimum disarankan ≤ 2000 m² agar lahan kosong/ladang besar tidak ikut terhitung sebagai bangunan.</div>
         <label class="chk"><input id="showNum" type="checkbox" checked> Tampilkan nomor pada bangunan</label>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>🧪 Sampel Latihan (mesin gaya SCP QGIS)</summary>
+      <div class="sec-body">
+        <div class="hint">Adopsi cara kerja plugin <b>Semi-Automatic Classification (SCP)</b> di QGIS: Anda memberi contoh, mesin mengklasifikasi seluruh citra. Klik salah satu tombol lalu klik 2–5 contoh pada peta/citra — beberapa <b>atap</b> dan yang terpenting <b>bukan bangunan</b> (tanah, jalan, rumput, pohon). Sampel membuat deteksi jauh lebih akurat.</div>
+        <div class="btnrow">
+          <button id="btnSmpL">🟡 Atap Terang</button>
+          <button id="btnSmpD">⚫ Atap Gelap</button>
+          <button id="btnSmpN">🟢 Bukan Bangunan</button>
+        </div>
+        <div class="btnrow"><button id="btnSmpClear" class="danger">🗑️ Hapus Sampel (mode ini)</button></div>
+        <div id="smpInfo" class="hint">Belum ada sampel — mesin klasik dipakai.</div>
       </div>
     </details>
 
@@ -194,6 +209,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
     <div id="legend">
       <div class="li"><span class="sw" style="background:rgba(192,38,211,.25);border:2px solid #c026d3"></span> Boundary</div>
       <div class="li"><span class="sw" style="background:rgba(0,229,255,.25);border:2px solid #00e5ff"></span> Bangunan terdeteksi</div>
+      <div class="li"><span class="sw" style="background:#ffd54f;border:1px solid #8a6d00;border-radius:50%"></span> Sampel atap terang · <span class="sw" style="background:#374151;border:1px solid #111;border-radius:50%"></span> gelap · <span class="sw" style="background:#16a34a;border:1px solid #14532d;border-radius:50%"></span> bukan bangunan</div>
       <div class="li"><span class="bnum-badge">7</span> Nomor bangunan</div>
     </div>
   </div>

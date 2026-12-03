@@ -12,6 +12,9 @@ function setTool(t){
   $('btnDrawB').classList.toggle('active', draw);
   $('btnPickA').classList.toggle('active', state.tool==='pickA');
   $('btnPickB').classList.toggle('active', state.tool==='pickB');
+  $('btnSmpL').classList.toggle('active', state.tool==='smpL');
+  $('btnSmpD').classList.toggle('active', state.tool==='smpD');
+  $('btnSmpN').classList.toggle('active', state.tool==='smpN');
   $('drawTools').classList.toggle('hidden', !draw);
   document.getElementById('map').style.cursor = state.tool ? 'crosshair' : '';
   if (draw) clearDraw();
@@ -19,7 +22,10 @@ function setTool(t){
   const tips = {
     draw: 'Klik pada peta untuk menambah titik boundary (minimal 3 titik), lalu klik ✅ Selesai.',
     pickA: 'Klik lokasi TITIK A pada citra di peta (pilih titik yang jelas, mis. sudut persimpangan).',
-    pickB: 'Klik lokasi TITIK B pada citra di peta (pilih titik yang berjauhan dari A, mis. sudut lain).'
+    pickB: 'Klik lokasi TITIK B pada citra di peta (pilih titik yang berjauhan dari A, mis. sudut lain).',
+    smpL: 'Mode sampel ATAP TERANG aktif — klik 2–5 contoh atap terang di peta/citra. Klik tombol lagi untuk selesai.',
+    smpD: 'Mode sampel ATAP GELAP aktif — klik 2–5 contoh atap gelap. Klik tombol lagi untuk selesai.',
+    smpN: 'Mode sampel BUKAN BANGUNAN aktif — klik contoh tanah, jalan, rumput, atau pohon (2–5 titik).'
   };
   toast(tips[t]);
 }
@@ -55,6 +61,8 @@ map.on('click', (e)=>{
     state.drawPts.push(e.latlng); redrawDraw();
   } else if (state.tool==='pickA' || state.tool==='pickB'){
     pickImagePoint(state.tool==='pickA' ? 'A' : 'B', e.latlng);
+  } else if (state.tool==='smpL' || state.tool==='smpD' || state.tool==='smpN'){
+    addSampleClick(state.tool, e.latlng);
   }
 });
 
