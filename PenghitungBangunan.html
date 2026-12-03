@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Penghitung Bangunan — Foto Udara &amp; Google Earth (Offline)</title>
+<title>Penghitung Bangunan — Peta OSM/Satelit &amp; Foto Udara (Offline)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Crect x='10' y='26' width='13' height='26' fill='%23e7eef8'/%3E%3Crect x='26' y='12' width='16' height='40' fill='%232dd4bf'/%3E%3Crect x='45' y='20' width='12' height='32' fill='%23e7eef8'/%3E%3Crect x='8' y='53' width='48' height='4' rx='2' fill='%232dd4bf'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0b1220;--bg2:#0e1626;--panel:#111a2e;--panel2:#0d1526;--line:#1f2c44;--text:#e7eef8;--muted:#8fa2bd;--acc:#2dd4bf;--danger:#ef4444;--warn:#f59e0b;--r:12px}
@@ -64,6 +64,20 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
 .hidden{display:none!important}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#132036;border:1px solid var(--acc);color:var(--text);padding:9px 16px;border-radius:999px;font-size:.84rem;z-index:70;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:88vw;text-align:center}
 .modal{position:fixed;inset:0;background:rgba(3,7,14,.66);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:.84rem;cursor:pointer;font-family:inherit}
+.tab.active{border-color:var(--acc);color:var(--text);background:rgba(45,212,191,.12)}
+#mapCv{position:absolute;inset:0;display:none;touch-action:none}
+#mapBar{position:absolute;left:10px;top:10px;right:10px;z-index:8;display:none;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#mapBar>*{pointer-events:auto}
+.mbtn{background:rgba(10,17,30,.92);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 12px;font-size:.8rem;cursor:pointer;font-family:inherit}
+.mbtn.active{border-color:var(--acc);color:#c9fff6;background:rgba(45,212,191,.15)}
+.mbtn.primary{background:var(--acc);color:#052e2b;border-color:transparent;font-weight:700}
+#mapSearch{flex:1;min-width:150px;max-width:330px;background:rgba(10,17,30,.92);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font-size:.8rem;font-family:inherit}
+#mapSearch::placeholder{color:var(--muted)}
+#mapSel{max-width:230px;background:rgba(10,17,30,.95);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 8px;font-size:.78rem;display:none;font-family:inherit}
+#mapAttr{position:absolute;right:8px;bottom:8px;z-index:8;display:none;background:rgba(10,17,30,.85);color:#cfe0f5;font-size:.68rem;padding:4px 8px;border-radius:8px;max-width:76%}
+#mapAttr a{color:#7dd3fc;text-decoration:none}
 .m-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(94vw,400px);display:flex;flex-direction:column;gap:12px}
 .m-card h3{margin:0;font-size:.98rem}
 .m-card label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
@@ -74,7 +88,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
 <header>
   <div class="hbrand">
     <h1>🏙️ Penghitung Bangunan</h1>
-    <p class="hsub">Foto udara · Google Earth · batas area KML/KMZ &amp; gambar manual · deteksi otomatis · 100% offline</p>
+    <p class="hsub">Peta OpenStreetMap &amp; satelit · foto udara / Google Earth · batas KML/KMZ &amp; manual · deteksi otomatis bernomor · 100% offline di luar peta</p>
   </div>
   <div class="chips">
     <span class="chip">📍 Pin: <b id="statManual">0</b></span>
@@ -85,9 +99,25 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
 </header>
 <main>
   <section class="stage-wrap">
+    <div class="tabs">
+      <button class="tab active" id="tabImage">🖼️ Mode Gambar</button>
+      <button class="tab" id="tabMap">🗺️ Mode Peta — OpenStreetMap / Satelit</button>
+    </div>
     <div id="stage" data-tool="pan">
       <canvas id="base"></canvas>
       <canvas id="overlay"></canvas>
+      <canvas id="mapCv"></canvas>
+      <div id="mapBar">
+        <button class="mbtn" data-layer="osm">🗺️ OSM</button>
+        <button class="mbtn active" data-layer="sat">🛰️ Satelit</button>
+        <input id="mapSearch" type="text" placeholder="Cari tempat / alamat… (mis. Monas Jakarta)">
+        <button class="mbtn" id="mapBtnSearch">🔍 Cari</button>
+        <select id="mapSel"></select>
+        <button class="mbtn" id="mapZin" title="Perbesar peta">＋</button>
+        <button class="mbtn" id="mapZout" title="Perkecil peta">−</button>
+        <button class="mbtn primary" id="mapCapture">📷 Ambil sebagai gambar kerja</button>
+      </div>
+      <div id="mapAttr"></div>
       <div id="dropHint"><div class="dh-card">
         <div class="dh-ico">🛰️</div>
         <b>Letakkan foto udara / tangkapan layar Google Earth di sini</b>
@@ -162,6 +192,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
     </div></details>
     <details><summary>❓ Bantuan</summary><div class="sec help">
       <ol>
+        <li><b>Mode Peta</b> (butuh internet): pilih <b>OSM</b> (jalan &amp; bangunan) atau <b>Satelit</b>, cari lokasi, perbesar ke level maksimal, lalu <b>📷 Ambil sebagai gambar kerja</b> — geo langsung terkalibrasi otomatis.</li>
         <li>Unggah foto udara / screenshot Google Earth (atau <b>Ctrl+V</b>, drag-drop, atau tombol <b>Contoh</b>).</li>
         <li><b>Batas area</b>: impor <b>KML/KMZ</b> (polygon dari Google Earth) atau gambar poligon manual — hanya bangunan di dalam batas yang dihitung.</li>
         <li>Hitung <b>manual</b> dengan alat Pin (klik tiap atap), atau <b>deteksi otomatis</b> (Atap terang/gelap). Angka tampil di atas tiap bangunan; klik kotak untuk mengabaikan yang salah.</li>
@@ -171,7 +202,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
       <hr>
       <p class="hint small">Pintasan: Spasi+geser = pindah · +/-/0 = zoom · Ctrl+Z = urungkan · Enter = tutup batas · Esc = batal draft · klik kanan = hapus pin/titik</p>
     </div></details>
-    <p class="hint small center">v2.0 · 100% offline · gambar &amp; data tidak dikirim ke internet</p>
+    <p class="hint small center">v2.1 · deteksi, hitung &amp; ekspor 100% offline · mode peta (OSM/satelit) perlu internet · gambar &amp; data tidak dikirim ke internet</p>
   </aside>
 </main>
 <div id="toast" class="hidden"></div>
@@ -226,6 +257,9 @@ let lastDown = null;
 const touchPts = new Map();
 let touchBase = null;
 let toastT = 0;
+let mode = 'image';      // 'image' | 'map'
+const map = { lat: -6.1754, lon: 106.8272, z: 17, layer: 'sat', drag: null, pinch: null, results: [] };
+const tileCache = new Map();
 
 const CATCOL = { 'Rumah': '#2dd4bf', 'Gedung': '#60a5fa', 'Lainnya': '#f472b6' };
 
@@ -328,6 +362,7 @@ function loadImageFile(f) {
 
 function setImage(im, name) {
   img = im; imgName = name || '';
+  if (mode !== 'image') setMode('image');
   markers = []; history = []; detections = [];
   measureDraft = null; bndDraft = null;
   applyBoundaryPixels();
@@ -698,6 +733,7 @@ stage.addEventListener('contextmenu', e => e.preventDefault());
 
 stage.addEventListener('pointerdown', e => {
   touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (mode === 'map') { mapDown(e); return; }
   if (touchPts.size === 2) {
     const [a, b] = [...touchPts.values()];
     touchBase = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
@@ -753,6 +789,7 @@ stage.addEventListener('pointerdown', e => {
 
 stage.addEventListener('pointermove', e => {
   if (touchPts.has(e.pointerId)) touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (mode === 'map') { mapMove(e); return; }
   if (touchPts.size === 2 && touchBase) {
     const [a, b] = [...touchPts.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
@@ -777,6 +814,7 @@ stage.addEventListener('pointermove', e => {
 
 function pointerEnd(e) {
   touchPts.delete(e.pointerId);
+  if (mode === 'map') { mapUp(e); return; }
   if (touchPts.size < 2) touchBase = null;
   if (panSt && e.pointerId === panSt.id) {
     panSt = null;
@@ -791,6 +829,7 @@ stage.addEventListener('pointercancel', pointerEnd);
 
 stage.addEventListener('wheel', e => {
   e.preventDefault();
+  if (mode === 'map') { mapWheel(e); return; }
   if (!img) return;
   const r = stage.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15);
@@ -831,9 +870,15 @@ window.addEventListener('keydown', e => {
     if (scalePending || scaleDraft) { scalePending = false; scaleDraft = null; toast('Kalibrasi jarak dibatalkan'); }
     if (geoPending || geoDraft) { geoPending = null; geoDraft = null; toast('Kalibrasi geo dibatalkan'); }
   }
-  else if (e.key === '+' || e.key === '=') { if (img) zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25); }
-  else if (e.key === '-') { if (img) zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.25); }
-  else if (e.key === '0') { if (img) fitView(); }
+  else if (e.key === '+' || e.key === '=') {
+    if (mode === 'map') mapZoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1);
+    else if (img) zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25);
+  }
+  else if (e.key === '-') {
+    if (mode === 'map') mapZoomAt(stage.clientWidth / 2, stage.clientHeight / 2, -1);
+    else if (img) zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.25);
+  }
+  else if (e.key === '0') { if (mode !== 'map' && img) fitView(); }
 });
 window.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
 
@@ -1556,6 +1601,238 @@ function readBoundaryFile(f) {
     r.readAsText(f);
   }
 }
+/* ================= MODE PETA (OSM & SATELIT) ================= */
+/* Peta ubin Web Mercator: OpenStreetMap (peta jalan + bangunan) dan
+   Esri World Imagery (satelit). Tombol "Ambil sebagai gambar kerja"
+   menggabungkan ubin yang terlihat menjadi satu gambar kerja DAN
+   mengkalibrasi geo secara otomatis dari sudut tampilan. */
+
+const TILE = 256;
+const MAPLAYERS = {
+  osm: {
+    label: 'OpenStreetMap',
+    max: 19,
+    url: (z, x, y) => 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png',
+    attr: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  },
+  sat: {
+    label: 'Satelit (Esri World Imagery)',
+    max: 19,
+    url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x,
+    attr: 'Imaji: <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics'
+  }
+};
+
+const mapCv = el('mapCv'), mctx = mapCv.getContext('2d');
+
+/* --- proyeksi Web Mercator --- */
+const mapZoomPx = z => TILE * Math.pow(2, z);
+function lon2x(lon, z) { return (lon + 180) / 360 * mapZoomPx(z); }
+function lat2y(lat, z) {
+  const s = Math.sin(lat * Math.PI / 180);
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * mapZoomPx(z);
+}
+function x2lon(x, z) { return x / mapZoomPx(z) * 360 - 180; }
+function y2lat(y, z) {
+  const n = Math.PI - 2 * Math.PI * y / mapZoomPx(z);
+  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+function clampMapLat() { map.lat = Math.max(-85, Math.min(85, map.lat)); }
+
+/* --- ubin dengan cache --- */
+function getTile(z, x, y, L) {
+  const key = z + '/' + x + '/' + y + '/' + (L === MAPLAYERS.osm ? 'o' : 's');
+  let t = tileCache.get(key);
+  if (!t) {
+    t = new Image();
+    t.crossOrigin = 'anonymous';
+    t.onload = () => { if (mode === 'map') mapDraw(); };
+    t.onerror = () => { tileCache.delete(key); };
+    t.src = L.url(z, x, y);
+    tileCache.set(key, t);
+    if (tileCache.size > 400) tileCache.clear();
+  }
+  return t;
+}
+
+function tileLoop(g, W, H) {
+  const L = MAPLAYERS[map.layer];
+  const cx = lon2x(map.lon, map.z), cy = lat2y(map.lat, map.z);
+  const x0 = Math.floor((cx - W / 2) / TILE), x1 = Math.floor((cx + W / 2) / TILE);
+  const y0 = Math.max(0, Math.floor((cy - H / 2) / TILE));
+  const y1 = Math.min(Math.pow(2, map.z) - 1, Math.floor((cy + H / 2) / TILE));
+  let missing = 0;
+  for (let tx = x0; tx <= x1; tx++) {
+    const wx = ((tx % Math.pow(2, map.z)) + Math.pow(2, map.z)) % Math.pow(2, map.z); // bungkus horizontal
+    const px = Math.round(tx * TILE - (cx - W / 2));
+    for (let ty = y0; ty <= y1; ty++) {
+      const py = Math.round(ty * TILE - (cy - H / 2));
+      const t = getTile(map.z, wx, ty, L);
+      if (t.complete && t.naturalWidth) {
+        try { g.drawImage(t, px, py); } catch (e) { missing++; }
+      } else missing++;
+    }
+  }
+  return { missing, cx, cy };
+}
+
+function mapDraw() {
+  mapCv.width = stage.clientWidth; mapCv.height = stage.clientHeight;
+  const W = mapCv.width, H = mapCv.height;
+  mctx.fillStyle = '#0a1526';
+  mctx.fillRect(0, 0, W, H);
+  const res = tileLoop(mctx, W, H);
+  el('mapAttr').innerHTML = MAPLAYERS[map.layer].attr + ' · zoom ' + map.z +
+    ' · ' + map.lat.toFixed(5) + ', ' + map.lon.toFixed(5);
+}
+
+/* --- zoom & pan --- */
+function mapZoomAt(sx, sy, dz) {
+  const L = MAPLAYERS[map.layer];
+  const nz = Math.max(2, Math.min(L.max, map.z + dz));
+  if (nz === map.z) return;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const cx = lon2x(map.lon, map.z), cy = lat2y(map.lat, map.z);
+  const wx = cx - W / 2 + sx, wy = cy - H / 2 + sy;
+  const s = Math.pow(2, nz - map.z);
+  const ncx = wx * s + W / 2 - sx, ncy = wy * s + H / 2 - sy;
+  map.z = nz;
+  map.lon = x2lon(ncx, nz);
+  map.lat = y2lat(ncy, nz);
+  clampMapLat();
+  mapDraw();
+}
+
+function mapPanBy(dx, dy) {
+  const cx = lon2x(map.lon, map.z) - dx, cy = lat2y(map.lat, map.z) - dy;
+  map.lon = x2lon(cx, map.z);
+  map.lat = y2lat(cy, map.z);
+  clampMapLat();
+}
+
+function mapDown(e) {
+  if (touchPts.size === 2) {
+    const [a, b] = [...touchPts.values()];
+    map.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, acc: 1 };
+    map.drag = null;
+    return;
+  }
+  map.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lon0: map.lon, lat0: map.lat };
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { }
+}
+
+function mapMove(e) {
+  if (touchPts.size === 2 && map.pinch) {
+    const [a, b] = [...touchPts.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    if (map.pinch.d > 4) {
+      map.pinch.acc *= d / map.pinch.d;
+      const r = stage.getBoundingClientRect();
+      if (map.pinch.acc >= 1.6) { map.pinch.acc = 1; mapZoomAt(cx - r.left, cy - r.top, 1); }
+      else if (map.pinch.acc <= 0.65) { map.pinch.acc = 1; mapZoomAt(cx - r.left, cy - r.top, -1); }
+    }
+    mapPanBy(map.pinch.cx - cx, map.pinch.cy - cy);
+    map.pinch.d = d; map.pinch.cx = cx; map.pinch.cy = cy;
+    mapDraw();
+    return;
+  }
+  if (map.drag && e.pointerId === map.drag.id) {
+    map.lon = x2lon(lon2x(map.drag.lon0, map.z) - (e.clientX - map.drag.sx), map.z);
+    map.lat = y2lat(lat2y(map.drag.lat0, map.z) - (e.clientY - map.drag.sy), map.z);
+    clampMapLat();
+    mapDraw();
+  }
+}
+
+function mapUp(e) {
+  if (map.drag && e.pointerId === map.drag.id) map.drag = null;
+  if (touchPts.size < 2) map.pinch = null;
+}
+
+function mapWheel(e) {
+  const r = stage.getBoundingClientRect();
+  mapZoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1 : -1);
+}
+
+/* --- pergantian mode --- */
+function setMode(m) {
+  mode = m;
+  const isMap = m === 'map';
+  mapCv.style.display = isMap ? 'block' : 'none';
+  el('mapBar').style.display = isMap ? 'flex' : 'none';
+  el('mapAttr').style.display = isMap ? 'block' : 'none';
+  base.style.display = isMap ? 'none' : 'block';
+  ovl.style.display = isMap ? 'none' : 'block';
+  el('zoombar').style.display = isMap ? 'none' : 'flex';
+  el('dropHint').style.display = isMap ? 'none' : (img ? 'none' : 'flex');
+  el('tabMap').classList.toggle('active', isMap);
+  el('tabImage').classList.toggle('active', !isMap);
+  stage.style.cursor = isMap ? 'grab' : '';
+  if (isMap) mapDraw();
+  else draw();
+}
+
+/* --- pencarian lokasi (Nominatim, butuh internet) --- */
+async function searchPlace(q) {
+  q = (q || '').trim();
+  if (!q) return toast('Ketik nama tempat / alamat dulu');
+  const btn = el('mapBtnSearch');
+  btn.textContent = '⏳…';
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=id&q=' + encodeURIComponent(q));
+    const d = await r.json();
+    const sel = el('mapSel');
+    sel.innerHTML = '';
+    if (!d.length) { sel.style.display = 'none'; toast('Tempat tidak ditemukan'); return; }
+    map.results = d;
+    d.forEach((it, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = it.display_name.slice(0, 64);
+      sel.appendChild(o);
+    });
+    sel.style.display = 'block';
+    goResult(0);
+    toast(d.length + ' hasil — pilih di daftar bila belum tepat');
+  } catch (err) {
+    toast('Pencarian gagal — fitur peta butuh koneksi internet');
+  }
+  btn.textContent = '🔍 Cari';
+}
+
+function goResult(i) {
+  const it = map.results[i];
+  if (!it) return;
+  map.lat = parseFloat(it.lat);
+  map.lon = parseFloat(it.lon);
+  clampMapLat();
+  map.z = Math.max(map.z, 16);
+  mapDraw();
+}
+
+/* --- ambil tampilan peta → gambar kerja + geo otomatis --- */
+function captureMap() {
+  const c = document.createElement('canvas');
+  c.width = mapCv.width || stage.clientWidth;
+  c.height = mapCv.height || stage.clientHeight;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a1526';
+  g.fillRect(0, 0, c.width, c.height);
+  const res = tileLoop(g, c.width, c.height);
+  if (res.missing > 0) toast('Sebagian ubin belum termuat — tunggu sebentar lalu ambil lagi bila hasil kosong');
+  const cx = res.cx, cy = res.cy;
+  const latN = y2lat(cy - c.height / 2, map.z), latS = y2lat(cy + c.height / 2, map.z);
+  const lonW = x2lon(cx - c.width / 2, map.z), lonE = x2lon(cx + c.width / 2, map.z);
+  setMode('image');
+  setImage(c, 'peta-' + (map.layer === 'osm' ? 'osm' : 'satelit') + '-z' + map.z + '.png');
+  const ok = setGeoFromPoints({ x: 0, y: 0 }, { x: c.width, y: c.height }, latN, lonW, latS, lonE);
+  applyBoundaryPixels();
+  updateGeoInfo(); updateBndInfo();
+  draw();
+  toast(ok
+    ? 'Peta diambil sebagai gambar kerja (' + c.width + '×' + c.height + ' px) — geo TERKALIBRASI otomatis (1 px = ' + fmtN(geo.mpp, 2) + ' m). Bisa langsung ekspor KMZ/KML & luas m².'
+    : 'Peta diambil, namun kalibrasi geo gagal — lakukan kalibrasi manual.');
+}
 /* ================= PENGHUBUNG TOMBOL ================= */
 function openModal(id) { el(id).classList.remove('hidden'); }
 function closeModal(id) { el(id).classList.add('hidden'); }
@@ -1755,18 +2032,38 @@ el('zin').addEventListener('click', () => { if (img) zoomAt(stage.clientWidth / 
 el('zout').addEventListener('click', () => { if (img) zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.3); });
 el('zfit').addEventListener('click', () => { if (img) fitView(); });
 
+/* mode peta */
+el('tabImage').addEventListener('click', () => setMode('image'));
+el('tabMap').addEventListener('click', () => setMode('map'));
+document.querySelectorAll('#mapBar [data-layer]').forEach(b => b.addEventListener('click', () => {
+  map.layer = b.dataset.layer;
+  document.querySelectorAll('#mapBar [data-layer]').forEach(x => x.classList.toggle('active', x === b));
+  if (mode === 'map') mapDraw();
+}));
+el('mapBtnSearch').addEventListener('click', () => searchPlace(el('mapSearch').value));
+el('mapSearch').addEventListener('keydown', e => { if (e.key === 'Enter') searchPlace(el('mapSearch').value); });
+el('mapSel').addEventListener('change', e => goResult(+e.target.value));
+el('mapZin').addEventListener('click', () => mapZoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1));
+el('mapZout').addEventListener('click', () => mapZoomAt(stage.clientWidth / 2, stage.clientHeight / 2, -1));
+el('mapCapture').addEventListener('click', captureMap);
+
 /* ================= INIT ================= */
-if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(stage);
-else window.addEventListener('resize', draw);
+if (window.ResizeObserver) new ResizeObserver(() => { if (mode === 'map') mapDraw(); else draw(); }).observe(stage);
+else window.addEventListener('resize', () => { if (mode === 'map') mapDraw(); else draw(); });
+setMode('image');
 syncAdjOut();
 updateBndInfo(); updateGeoInfo(); updateScaleInfo();
 draw();
 
 /* hook pengujian (tidak mengganggu pengguna) */
 window.APP = {
-  version: '2.0',
+  version: '2.1',
   loadSample: makeSample,
   runDetect,
+  setMode,
+  mapState: () => ({ lat: map.lat, lon: map.lon, z: map.z, layer: map.layer, mode }),
+  captureMap,
+  searchPlace,
   setTool: t => setTool(t),
   addMarker: (x, y, c) => { markers.push({ x, y, cat: c || 'Rumah' }); draw(); },
   setBoundary: pts => {

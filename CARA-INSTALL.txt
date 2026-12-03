@@ -1,10 +1,11 @@
 ====================================================
- PENGHITUNG BANGUNAN v2.0 - PANDUAN INSTALASI
+ PENGHITUNG BANGUNAN v2.1 - PANDUAN INSTALASI
            WINDOWS 7 / 8 / 10 / 11
 ====================================================
 
-Aplikasi 100% OFFLINE: tanpa internet, tanpa hak
-admin, tanpa mengubah sistem Windows.
+Deteksi, hitung & ekspor 100% OFFLINE: tanpa hak
+admin, tanpa mengubah sistem Windows. Hanya Mode
+Peta (OpenStreetMap/satelit) yang memakai internet.
 
 ----------------------------------------------------
 CARA INSTALL (3 langkah)
@@ -43,13 +44,22 @@ SYARAT
 ----------------------------------------------------
 CARA PAKAI SINGKAT
 ----------------------------------------------------
-1. AMBIL GAMBAR
+1. PETA LANGSUNG (Mode Peta, butuh internet)
+   - Tab "Mode Peta": pilih OSM (peta jalan +
+     bangunan) atau Satelit (Esri World Imagery).
+   - Ketik nama tempat/alamat di kotak Cari.
+   - Perbesar ke zoom 18-19 sampai atap jelas.
+   - Klik "Ambil sebagai gambar kerja" ->
+     gambar siap dihitung & geo langsung
+     terkalibrasi otomatis (luas m2 + ekspor
+     KMZ/KML langsung bisa).
+2. AMBIL GAMBAR LAIN
    - Screenshot area di Google Earth
      (Ctrl+Shift+S atau ikon kamera), lalu di
      aplikasi tekan Ctrl+V untuk menempelkannya,
      atau unggah file foto udara (JPG/PNG),
      atau drag-drop ke kanvas.
-2. BATAS AREA (BOUNDARY) - hanya hitung di dalamnya
+3. BATAS AREA (BOUNDARY) - hanya hitung di dalamnya
    - "Impor KML/KMZ": pakai file polygon hasil
      "Save Place As..." di Google Earth.
    - "Gambar batas": klik titik demi titik di
@@ -57,7 +67,7 @@ CARA PAKAI SINGKAT
      untuk menutup poligon.
    - Bangunan di luar batas ditandai abu-abu dan
      TIDAK dihitung.
-3. HITUNG BANGUNAN
+4. HITUNG BANGUNAN
    - Manual: alat "Pin bangunan", klik tiap atap.
      Klik kanan = hapus pin, Ctrl+Z = batal.
    - Otomatis: panel "Deteksi otomatis" -> pilih
@@ -65,13 +75,15 @@ CARA PAKAI SINGKAT
      ANGKA tampil di atas tiap bangunan terdeteksi.
      Klik kotak hasil yang salah (alat Geser)
      untuk mengabaikannya.
-4. KALIBRASI (opsional, untuk luas m2 & koordinat)
-   - "Kalibrasi geo (lat/lon)": klik 2 titik pada
-     gambar yang koordinatnya diketahui, isi
-     lat/lon keduanya. Wajib untuk ekspor KML/KMZ.
+5. KALIBRASI (opsional, untuk luas m2 & koordinat)
+   - Gambar dari Mode Peta: TIDAK perlu (otomatis).
+   - Screenshot/foto: "Kalibrasi geo (lat/lon)":
+     klik 2 titik yang koordinatnya diketahui,
+     isi lat/lon keduanya. Wajib untuk ekspor
+     KML/KMZ dari gambar non-peta.
    - "Kalibrasi jarak (m)": klik 2 titik pada
      jarak yang diketahui (mis. scale bar).
-5. EKSPOR SEMUA DATA
+6. EKSPOR SEMUA DATA
    - Excel (XLSX): sheet "Bangunan" + "Ringkasan".
    - PDF: laporan ringkasan + peta beranotasi +
      daftar bangunan.
