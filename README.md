@@ -38,7 +38,7 @@ Uninstall: klik dua kali **`Hapus-Instalasi.bat`**.
 
 ## 🚀 Pakai Tanpa Install (online)
 
-Buka langsung: **https://USERNAME.github.io/penghitung-bangunan/** (jika GitHub Pages aktif) — atau unduh `PenghitungBangunan.html` dan klik dua kali.
+Buka langsung: **https://zacrie85.github.io/penghitung-bangunan/** — atau unduh `PenghitungBangunan.html` dan klik dua kali.
 
 ---
 
