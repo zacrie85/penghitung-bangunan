@@ -1,0 +1,83 @@
+====================================================
+ PENGHITUNG BANGUNAN v2.0 - PANDUAN INSTALASI
+           WINDOWS 7 / 8 / 10 / 11
+====================================================
+
+Aplikasi 100% OFFLINE: tanpa internet, tanpa hak
+admin, tanpa mengubah sistem Windows.
+
+----------------------------------------------------
+CARA INSTALL (3 langkah)
+----------------------------------------------------
+1. Ekstrak seluruh isi ZIP ini ke satu folder
+   (klik kanan pada ZIP -> Extract All).
+2. Klik dua kali file  Install.bat
+3. Selesai! Ikon "Penghitung Bangunan" muncul di
+   Desktop dan Start Menu. Klik ikon itu untuk
+   membuka aplikasi dalam jendela tersendiri.
+
+----------------------------------------------------
+CATATAN KEAMANAN WINDOWS
+----------------------------------------------------
+- Jika Windows SmartScreen menampilkan peringatan
+  saat menjalankan Install.bat, klik
+  "More info" -> "Run anyway".
+- Installer hanya: (a) menyalin aplikasi ke folder
+  data pengguna (LOCALAPPDATA\PenghitungBangunan),
+  (b) membuat pintasan. Tidak ada yang lain.
+
+----------------------------------------------------
+CARA UNINSTALL
+----------------------------------------------------
+- Klik dua kali  Hapus-Instalasi.bat  lalu ikuti
+  petunjuknya.
+
+----------------------------------------------------
+SYARAT
+----------------------------------------------------
+- Windows 7/8/10/11
+- Browser Microsoft Edge (pasti ada di Windows 10/11)
+  atau Google Chrome, agar aplikasi terbuka dalam
+  jendela aplikasi tersendiri (tanpa address bar).
+
+----------------------------------------------------
+CARA PAKAI SINGKAT
+----------------------------------------------------
+1. AMBIL GAMBAR
+   - Screenshot area di Google Earth
+     (Ctrl+Shift+S atau ikon kamera), lalu di
+     aplikasi tekan Ctrl+V untuk menempelkannya,
+     atau unggah file foto udara (JPG/PNG),
+     atau drag-drop ke kanvas.
+2. BATAS AREA (BOUNDARY) - hanya hitung di dalamnya
+   - "Impor KML/KMZ": pakai file polygon hasil
+     "Save Place As..." di Google Earth.
+   - "Gambar batas": klik titik demi titik di
+     gambar, tekan Enter (atau tombol Selesai)
+     untuk menutup poligon.
+   - Bangunan di luar batas ditandai abu-abu dan
+     TIDAK dihitung.
+3. HITUNG BANGUNAN
+   - Manual: alat "Pin bangunan", klik tiap atap.
+     Klik kanan = hapus pin, Ctrl+Z = batal.
+   - Otomatis: panel "Deteksi otomatis" -> pilih
+     mode atap terang/gelap -> "Jalankan deteksi".
+     ANGKA tampil di atas tiap bangunan terdeteksi.
+     Klik kotak hasil yang salah (alat Geser)
+     untuk mengabaikannya.
+4. KALIBRASI (opsional, untuk luas m2 & koordinat)
+   - "Kalibrasi geo (lat/lon)": klik 2 titik pada
+     gambar yang koordinatnya diketahui, isi
+     lat/lon keduanya. Wajib untuk ekspor KML/KMZ.
+   - "Kalibrasi jarak (m)": klik 2 titik pada
+     jarak yang diketahui (mis. scale bar).
+5. EKSPOR SEMUA DATA
+   - Excel (XLSX): sheet "Bangunan" + "Ringkasan".
+   - PDF: laporan ringkasan + peta beranotasi +
+     daftar bangunan.
+   - KMZ / KML: batas + semua bangunan + peta,
+     langsung bisa dibuka di Google Earth.
+   - CSV dan PNG beranotasi juga tersedia.
+
+----------------------------------------------------
+Selamat menghitung!
