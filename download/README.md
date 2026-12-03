@@ -8,6 +8,8 @@ Aplikasi desktop ringan (berbasis HTML, tanpa instalasi) untuk **menghitung juml
 
 **v1.2.1 — Peta dasar OSM via CARTO sebagai utama:** server OSM resmi (OSMF) kini sering **menolak aplikasi dengan 403 "Access blocked"**. Layer utama menjadi **OpenStreetMap via CARTO** (data OSM yang sama, termasuk bangunan, CDN yang ramah aplikasi); OSM resmi tetap tersedia namun **diuji otomatis** — bila ditolak 403, aplikasi langsung pindah ke CARTO dengan notifikasi. Deteksi "dari peta saat ini" ikut dilindungi: tile OSM yang ditolak otomatis diganti tile CARTO.
 
+**v1.3 — Mode AI YOLOv8 (jaringan saraf, tetap offline):** deteksi bangunan kini juga tersedia dengan **YOLOv8 segmentasi** yang berjalan langsung di browser (onnxruntime-web WASM — tanpa server, tanpa instalasi Python). Model bawaan dilatih khusus pada citra udara bangunan (lisensi MIT, dikuantisasi INT8 menjadi 11 MB); tersedia gaya boundary **poligon mengikuti bentuk atap** atau **Kotak Berorientasi (OBB)** yang berputar mengikuti arah atap, dan tombol **muat model .onnx sendiri** (hasil latihan pada Inria/SpaceNet/WHU, termasuk varian OBB dengan rotated-NMS).
+
 ![Deteksi bangunan pada citra satelit](img/deteksi-satelit.png)
 
 ---
@@ -16,10 +18,11 @@ Aplikasi desktop ringan (berbasis HTML, tanpa instalasi) untuk **menghitung juml
 
 | Fitur | Keterangan |
 |---|---|
-| 🗺️ Peta dasar | OpenStreetMap (bangunan tampak jelas), **OSM Cadangan CARTO** (bila OSM utama macet), dan Satelit Esri World Imagery — ganti kapan saja. Seluruh pustaka disematkan di dalam file, jadi aplikasi tetap terbuka walau CDN diblokir |
+| 🗺️ Peta dasar | OpenStreetMap via **CARTO (utama, andal)**, OpenStreetMap resmi (diuji otomatis — bila server menolak 403 langsung pindah ke CARTO), dan Satelit Esri World Imagery. Seluruh pustaka disematkan di dalam file, jadi aplikasi tetap terbuka walau CDN diblokir |
 | 📦 Impor boundary KMZ/KML | Membaca KMZ (zip berisi KML) dan KML dari Google Earth / Google My Maps / ArcGIS. Koordinat WGS84 dipetakan persis ke peta |
 | ✏️ Boundary manual | Klik titik demi titik langsung di peta (Undo / Selesai / Batal tersedia) |
 | 🧮 Hitung otomatis | **Mesin Deteksi v2** — klasifikasi terbimbing (atap **terang maupun gelap**) + verifikasi bentuk, hanya dihitung di dalam boundary |
+| 🧠 AI YOLOv8 (ONNX) | Mode deteksi jaringan saraf **langsung di browser** (onnxruntime-web): model YOLOv8s-seg bangunan bawaan (INT8 11 MB, MIT, offline) + tile adaptif 640×640 + satelit Esri otomatis; gaya boundary **Poligon** (ikuti bentuk) atau **Kotak Berorientasi/OBB**; bisa memuat model .onnx sendiri (detect/seg/OBB, rotated-NMS, tersimpan di IndexedDB) |
 | 🧪 Sampel latihan (gaya SCP) | Klik 2–5 contoh atap & bukan-bangunan (tanah/jalan/rumput) — mesin mengklasifikasi seluruh citra seperti plugin *Semi-Automatic Classification* di QGIS |
 | 🤖 AI Bentuk Bangunan | Boundary menempel pada bentuk bangunan: kotak 4 sudut rapi (kaliper rect luas-minimum), poligon ortogonal untuk L/T/U, dan **pemulihan sudut yang terpotong** vegetasi/bayangan; dipilih otomatis lewat skor IoU piksel |
 | 🔍 Verifikasi bentuk | Persegi-panjang (PCA), solidity, aspek rasio, kontras atap-vs-lingkungan, indeks vegetasi ExG (buang pohon/rumput), homogenitas interior — lahan kosong & kanopi ditolak |
@@ -32,6 +35,18 @@ Aplikasi desktop ringan (berbasis HTML, tanpa instalasi) untuk **menghitung juml
 ![Tampilan ponsel](img/tampilan-hp.png)
 
 ---
+
+## 🧠 Mode AI — YOLOv8 (ONNX, jalan di browser)
+
+Mode deteksi 🧠 menjalankan **jaringan saraf YOLOv8** langsung di browser melalui **onnxruntime-web (WASM SIMD)** — tanpa server dan tanpa instalasi Python; runtime (±11 MB) dan model (±11 MB) disematkan di dalam file aplikasi sehingga tetap berjalan offline.
+
+- **Model bawaan** — YOLOv8s-**seg** kelas "building" (bobot: [flkennedy/YOLOv8s-building-segmentation-demo](https://huggingface.co/flkennedy/YOLOv8s-building-segmentation-demo), lisensi **MIT**) yang dilatih pada **citra udara bangunan** — bukan dataset umum seperti COCO — lalu dikuantisasi INT8 (45 MB → 11 MB); pada citra satelit nyata kualitasnya setara (26/27 bangunan tetap terdeteksi pada tile uji).
+- **Gaya boundary** — pilih **Poligon** (mask mengikuti bentuk atap, termasuk L/T/U) atau **Kotak Berorientasi (OBB)**: kotak berluas-minimum yang **berputar mengikuti arah atap**, dihitung dengan *rotating calipers* dari mask.
+- **Citra sumber otomatis** — mode AI memakai **Satelit Esri** saat mendeteksi dari peta (model dilatih pada citra udara, bukan peta jalan); mode citra terunggah tetap didukung.
+- **Tile adaptif** — area deteksi dipecah menjadi tile bertumpang-tumpang lalu dinaikskala ke ±0,3 m/piksel (setara zoom 19) agar atap kecil tetap terbaca; deteksi antar-tile digabung dengan NMS.
+- **Pakai model sendiri** — tombol *Muat model .onnx sendiri* menerima **YOLOv8 detect / segmentasi / OBB** (ekspor: `yolo export format=onnx imgsz=640`). Untuk OBB asli pilih jenis model *YOLOv8-OBB*: sudut kotak dibaca dari kanal sudut model dan digabung dengan *rotated NMS* (IoU poligon berputar). Model tersimpan di IndexedDB sehingga tidak perlu dimuat ulang.
+
+> **Catatan dataset & OBB (jika ingin melatih sendiri):** bobot resmi `yolov8n-obb.pt` dilatih pada DOTA (pesawat, kendaraan, pelabuhan — **tanpa kelas bangunan**), jadi tidak bisa langsung dipakai untuk atap rumah. Latih ulang dengan dataset bangunan publik seperti **Inria Aerial Image Labeling**, **SpaceNet**, atau **WHU Building Dataset** (banyak tersedia di Roboflow Universe dan Hugging Face), lalu ekspor ke ONNX dan muat ke aplikasi. Model segmentasi bawaan aplikasi ini sebenarnya sudah menghasilkan *footprint* lebih detail daripada kotak OBB — gaya OBB disediakan untuk kebutuhan format kotak berputar.
 
 ## 🖥️ Cara Menjalankan di Windows
 
@@ -133,6 +148,7 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 
 ## 🗓️ Riwayat Versi
 
+- **v1.3.0** — Mode AI Jaringan Saraf: YOLOv8s-seg bangunan bawaan (INT8 11 MB, MIT) berjalan offline di browser via onnxruntime-web; tile adaptif + satelit Esri otomatis; gaya boundary Poligon atau Kotak Berorientasi (OBB, rotating calipers); dukungan model .onnx pengguna (detect/seg/OBB + rotated NMS) tersimpan di IndexedDB.
 - **v1.2.1** — Layer utama OSM via CARTO (server OSMF menolak aplikasi dengan 403); probe otomatis: OSM resmi yang ditolak 403 langsung dialihkan ke CARTO + notifikasi; deteksi tile OSM 403 → fallback otomatis tile CARTO.
 - **v1.2.0** — AI Bentuk Bangunan (boundary mengikuti bangunan: kaliper rect, poligon ortogonal L/T/U, pemulihan sudut terpotong, seleksi berbasis IoU+kuadran); semua pustaka disematkan inline (tidak bergantung CDN, aplikasi pasti terbuka); layer cadangan OSM CARTO + peringatan otomatis bila tile OSM gagal.
 - **v1.1.0** — Mesin Deteksi v2 (gaya SCP QGIS): klasifikasi terbimbing berbasis sampel latihan (atap terang/gelap/bukan bangunan), verifikasi bentuk (PCA persegi-panjang, solidity, ExG vegetasi, kontras, homogenitas), pemecahan blob gabungan, parameter sadar-zoom; hasil kini menyertakan Jenis Atap & Keyakinan (%) di tooltip, Excel, dan KML/KMZ.

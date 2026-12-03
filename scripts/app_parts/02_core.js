@@ -198,7 +198,11 @@ $('btnMenu').addEventListener('click', ()=> $('sidebar').classList.toggle('open'
 map.on('click', ()=>{ if(window.innerWidth<=760) $('sidebar').classList.remove('open'); });
 
 /* Mode deteksi */
-document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', ()=>{ state.dmode=r.value; }));
+document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', ()=>{
+  state.dmode=r.value;
+  const p=$('aiPanel');
+  if (p) p.classList.toggle('hidden', r.value!=='ai');
+}));
 
 /* Ke boundary */
 $('btnFitB').addEventListener('click', ()=>{

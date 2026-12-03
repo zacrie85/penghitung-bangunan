@@ -100,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 <body>
 <header id="topbar">
   <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
-  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.2.1&nbsp;·&nbsp;Mesin SCP + AI Bentuk</span></div>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.3&nbsp;·&nbsp;SCP + AI Bentuk + YOLOv8</span></div>
   <div class="chips">
     <span id="chipZoom" class="chip">Zoom –</span>
     <span id="chipCount" class="chip cnt">0 bangunan</span>
@@ -142,6 +142,20 @@ input[type=range]{width:100%;accent-color:var(--pri)}
         <label class="radio"><input type="radio" name="dmode" value="map" checked> 🛰️ Deteksi dari peta saat ini (OSM/Satelit)</label>
         <label class="radio"><input type="radio" name="dmode" value="image"> 📷 Deteksi dari citra terunggah (foto udara / tangkapan Google Earth)</label>
         <label class="radio"><input type="radio" name="dmode" value="osm"> 🌐 Data bangunan OSM resmi (Overpass API)</label>
+        <label class="radio"><input type="radio" name="dmode" value="ai"> 🧠 AI Jaringan Saraf — YOLOv8/ONNX (eksperimen)</label>
+        <div id="aiPanel" class="hidden" style="margin:6px 0 4px 26px">
+          <div id="aiStatus" class="hint">Runtime &amp; model AI dimuat otomatis saat pertama dipakai. Model bawaan: <b>YOLOv8s-seg INT8 (±11 MB, lisensi MIT)</b> — tersimpan di dalam file aplikasi, tetap berjalan offline. Rekomendasi zoom ≥ 18.</div>
+          <div class="btnrow"><button id="btnAILoad">📁 Muat model .onnx sendiri</button></div>
+          <input type="file" id="aiModelFile" accept=".onnx" class="hidden">
+          <div class="subttl">Gaya boundary hasil AI</div>
+          <label class="radio"><input type="radio" name="aiBStyle" value="poly" checked> Poligon — mengikuti bentuk atap (L/T/U, paling akurat)</label>
+          <label class="radio"><input type="radio" name="aiBStyle" value="obb"> Kotak Berorientasi (OBB) — kotak berputar mengikuti arah atap</label>
+          <div class="subttl">Jenis model .onnx yang dimuat</div>
+          <select id="aiMType" style="width:100%;padding:6px;border-radius:8px;border:1px solid #d1d5db">
+            <option value="auto">Auto — deteksi / segmentasi (model bawaan &amp; umum)</option>
+            <option value="obb">YOLOv8-OBB — kotak berputar (hasil latihan sendiri: Inria/SpaceNet/WHU)</option>
+          </select>
+        </div>
         <div class="btnrow"><button id="btnImportImg">🖼️ Impor Citra (PNG/JPG)</button><button id="btnRemoveImg" class="danger hidden">Hapus Citra</button></div>
         <div id="imgPanel" class="hidden">
           <div id="imgInfo" class="hint"></div>

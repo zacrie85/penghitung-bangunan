@@ -91,6 +91,7 @@ $('showNum').addEventListener('change', ()=>{ if (state.results.length) renderRe
 /* Tombol HITUNG utama */
 $('btnRun').addEventListener('click', async ()=>{
   if (state.dmode==='osm') return runOSM();
+  if (state.dmode==='ai') return runAIDetection();
   if (state.dmode==='image') return runDetectionFromImage();
   return runDetectionFromMap();
 });
@@ -263,5 +264,4 @@ updateChips();
 window.__app={ map, state, detect:detectBuildingsInCanvas, buildKML, parseKMLRings,
   captureMapCanvas, runDetectionFromMap, optsFromUI, metersPerPixel, ringAreaM2,
   setBoundaryRings, addResults, makeResult, detectImage:runDetectionFromImage,
-  geoPxToLL, geoLLToPx };
-})();
+  geoPxToLL, geoLLToPx, runAIDetection };
