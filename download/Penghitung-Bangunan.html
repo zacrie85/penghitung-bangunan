@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penghitung Bangunan Otomatis</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --line:#dfe4ec; --txt:#1f2937; --mut:#6b7280;
+  --pri:#0b74d1; --pri2:#095a9e; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --bnd:#c026d3; --bld:#00e5ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;overflow:hidden}
+/* ===== Top bar ===== */
+#topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(90deg,#0b4f8f,#0b74d1);color:#fff;flex:0 0 auto;z-index:1200}
+#topbar .brand{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.cnt{background:#ffd54f;color:#4a3000;border-color:#e0a800}
+.iconbtn{display:none;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;font-size:16px;line-height:1;padding:6px 10px;cursor:pointer}
+/* ===== Layout ===== */
+#layout{flex:1;display:flex;min-height:0;position:relative}
+#sidebar{width:330px;flex:0 0 330px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px 12px 24px;z-index:1100}
+#mapwrap{flex:1;position:relative;min-width:0}
+#map{position:absolute;inset:0;background:#aadaff}
+/* ===== Sidebar ===== */
+details.sec{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff;overflow:hidden}
+details.sec>summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;background:#f8fafc;user-select:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▾";margin-left:auto;color:var(--mut);transition:.15s}
+details.sec[open]>summary::after{transform:rotate(180deg)}
+.sec-body{padding:10px 12px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#f1f5f9;color:var(--txt);border-radius:8px;padding:8px 10px;cursor:pointer}
+button:hover{background:#e2e8f0}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+button.primary:hover{background:var(--pri2)}
+button.big{width:100%;font-size:15px;padding:12px}
+button.danger{color:var(--bad);border-color:#fecaca;background:#fef2f2}
+button.danger:hover{background:#fee2e2}
+button.active{background:#0b74d1;color:#fff;border-color:#0b74d1}
+label.radio,.chk{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;background:#fff;font-size:13px}
+label.radio:hover{background:#f8fafc}
+label.radio input,.chk input{accent-color:var(--pri)}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.hint b{color:var(--txt)}
+.field{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.field label{flex:0 0 110px;font-size:12.5px;color:var(--mut)}
+.field input[type=number]{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit}
+input[type=range]{width:100%;accent-color:var(--pri)}
+.val{font-weight:700;color:var(--pri)}
+.subttl{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 6px}
+.geoRow{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.geoRow .tag{flex:0 0 22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.geoRow input{flex:1;min-width:80px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12.5px}
+#imgPanel{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+#statsBox{font-size:13px}
+#statsBox table{width:100%;border-collapse:collapse;font-size:12.5px}
+#statsBox td{padding:3px 4px;border-bottom:1px solid #eef1f5}
+#statsBox td:last-child{text-align:right;font-weight:700}
+.status-ok{color:var(--ok);font-weight:700}
+.status-warn{color:var(--warn);font-weight:700}
+.status-bad{color:var(--bad);font-weight:700}
+.foot{font-size:11px;color:var(--mut);padding:4px 2px}
+/* ===== Legend ===== */
+#legend{position:absolute;left:12px;bottom:18px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;z-index:800;box-shadow:0 2px 8px rgba(0,0,0,.12);max-width:75%}
+#legend .li{display:flex;align-items:center;gap:8px;margin:2px 0}
+.sw{width:18px;height:10px;border-radius:3px;display:inline-block}
+/* ===== Building number badge ===== */
+.bnum-badge{background:#ffd54f;border:1px solid #b98a00;color:#4a3000;font:bold 10px/13px "Segoe UI",Arial,sans-serif;padding:0 3px;border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap;text-align:center}
+/* ===== Overlays ===== */
+#progress{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:3000;color:#fff;font-weight:600}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#ffd54f;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:3100;display:flex;flex-direction:column;gap:8px;max-width:320px}
+.toast{background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.35);border-left:4px solid var(--pri)}
+.toast.err{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+.hidden{display:none!important}
+/* ===== Mobile ===== */
+@media (max-width:760px){
+  .iconbtn{display:inline-block}
+  #sidebar{position:absolute;left:0;top:0;bottom:0;transform:translateX(-105%);transition:transform .22s ease;box-shadow:4px 0 18px rgba(0,0,0,.25)}
+  #sidebar.open{transform:none}
+  .chips{gap:5px}
+  .chip{font-size:11px;padding:2px 8px}
+  .brand span.longtxt{display:none}
+  #legend{font-size:11px;padding:6px 9px;bottom:14px}
+}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis</span></div>
+  <div class="chips">
+    <span id="chipZoom" class="chip">Zoom –</span>
+    <span id="chipCount" class="chip cnt">0 bangunan</span>
+  </div>
+</header>
+<div id="layout">
+  <aside id="sidebar">
+
+    <details class="sec" open>
+      <summary>🗺️ Peta Dasar</summary>
+      <div class="sec-body">
+        <label class="radio"><input type="radio" name="base" value="osm" checked> OpenStreetMap (tampilkan bangunan)</label>
+        <label class="radio"><input type="radio" name="base" value="sat"> Satelit — Esri World Imagery</label>
+        <div id="zoomHint" class="hint"></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>📦 Boundary / Batas Area</summary>
+      <div class="sec-body">
+        <div class="btnrow">
+          <button id="btnImportB">📥 Impor KMZ/KML</button>
+          <button id="btnDrawB">✏️ Gambar Manual</button>
+        </div>
+        <div id="drawTools" class="btnrow hidden">
+          <button id="btnUndoPt">↩️ Undo</button>
+          <button id="btnFinishB" class="primary">✅ Selesai</button>
+          <button id="btnCancelDraw">✖ Batal</button>
+        </div>
+        <div class="btnrow"><button id="btnClearB" class="danger">🗑️ Hapus Boundary</button></div>
+        <div id="bInfo" class="hint">Boundary belum ada. Impor file KMZ/KML atau gambar manual di peta.</div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>🔎 Mode Deteksi &amp; Sumber Citra</summary>
+      <div class="sec-body">
+        <label class="radio"><input type="radio" name="dmode" value="map" checked> 🛰️ Deteksi dari peta saat ini (OSM/Satelit)</label>
+        <label class="radio"><input type="radio" name="dmode" value="image"> 📷 Deteksi dari citra terunggah (foto udara / tangkapan Google Earth)</label>
+        <label class="radio"><input type="radio" name="dmode" value="osm"> 🌐 Data bangunan OSM resmi (Overpass API)</label>
+        <div class="btnrow"><button id="btnImportImg">🖼️ Impor Citra (PNG/JPG)</button><button id="btnRemoveImg" class="danger hidden">Hapus Citra</button></div>
+        <div id="imgPanel" class="hidden">
+          <div id="imgInfo" class="hint"></div>
+          <div class="subttl">Georeferensi (wajib untuk koordinat &amp; ekspor)</div>
+          <div class="hint">1) Klik tombol titik A → klik lokasi titik A pada citra di peta → isi koordinat aslinya (dari Google Earth). Ulangi untuk titik B di sudut lain citra. 2) Klik <b>Terapkan Georeferensi</b>.</div>
+          <div class="geoRow"><span class="tag">A</span><button id="btnPickA" class="active">Klik di peta</button><input id="latA" type="number" step="0.000001" placeholder="lat A"><input id="lngA" type="number" step="0.000001" placeholder="lng A"></div>
+          <div class="geoRow"><span class="tag">B</span><button id="btnPickB">Klik di peta</button><input id="latB" type="number" step="0.000001" placeholder="lat B"><input id="lngB" type="number" step="0.000001" placeholder="lng B"></div>
+          <div class="btnrow"><button id="btnApplyGeo" class="primary">✅ Terapkan Georeferensi</button></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>⚙️ Parameter Deteksi</summary>
+      <div class="sec-body">
+        <div class="field"><label>Sensitivitas</label><input id="sens" type="range" min="1" max="10" step="1" value="5"><span class="val" id="sensVal">5</span></div>
+        <div class="hint">Tinggi = lebih banyak objek terdeteksi (atap terang &amp; gelap). Rendah = hanya objek sangat kontras.</div>
+        <div class="field"><label>Luas minimum (m²)</label><input id="minM2" type="number" value="15" min="1" step="1"></div>
+        <div class="field"><label>Luas maksimum (m²)</label><input id="maxM2" type="number" value="5000" min="10" step="1"></div>
+        <label class="chk"><input id="showNum" type="checkbox" checked> Tampilkan nomor pada bangunan</label>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>🚀 Hitung Bangunan</summary>
+      <div class="sec-body">
+        <button id="btnRun" class="primary big">🧮 HITUNG BANGUNAN</button>
+        <div class="btnrow" style="margin-top:8px"><button id="btnClearR" class="danger">🗑️ Hapus Hasil</button><button id="btnFitB">🔍 Ke Boundary</button></div>
+        <div class="hint">Hasil hanya dihitung <b>di dalam boundary</b>. Jika boundary belum ada, seluruh area yang terlihat di layar dihitung.</div>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>📊 Hasil</summary>
+      <div class="sec-body">
+        <div id="statsBox">Belum ada hasil. Klik <b>HITUNG BANGUNAN</b> terlebih dahulu.</div>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>💾 Ekspor Data</summary>
+      <div class="sec-body">
+        <div class="btnrow"><button id="btnExpXlsx">📗 Excel (.xlsx)</button></div>
+        <div class="btnrow"><button id="btnExpKml">📄 KML</button><button id="btnExpKmz">🗺️ KMZ</button></div>
+        <div class="btnrow"><button id="btnExpBnd">📦 Boundary (KML)</button></div>
+        <div class="hint">Ekspor berisi nomor, koordinat, luas, dan dimensi tiap bangunan (Excel), serta poligon bangunan + boundary (KML/KMZ) sesuai koordinat di peta.</div>
+      </div>
+    </details>
+
+    <div class="foot">Peta © <b>OpenStreetMap</b> contributors · Citra satelit © <b>Esri, Maxar, Earthstar Geographics</b> · Bangunan OSM © OpenStreetMap (ODbL)</div>
+  </aside>
+
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="legend">
+      <div class="li"><span class="sw" style="background:rgba(192,38,211,.25);border:2px solid #c026d3"></span> Boundary</div>
+      <div class="li"><span class="sw" style="background:rgba(0,229,255,.25);border:2px solid #00e5ff"></span> Bangunan terdeteksi</div>
+      <div class="li"><span class="bnum-badge">7</span> Nomor bangunan</div>
+    </div>
+  </div>
+</div>
+
+<div id="progress" class="hidden"><div class="spin"></div><div id="progressText">Memproses…</div></div>
+<div id="toasts"></div>
+<input type="file" id="fileBoundary" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" hidden>
+<input type="file" id="fileImage" accept="image/*" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" onerror="window.__noLeaflet=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" onerror="window.__noJSZip=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" onerror="window.__noXLSX=1"></script>
+<script>
+/* ============================================================
+ * Penghitung Bangunan Otomatis — aplikasi hitung bangunan dari
+ * peta OSM / satelit / citra udara & tangkapan Google Earth.
+ * Bangunan dihitung otomatis (citra) atau dari data OSM resmi,
+ * hanya di dalam boundary, diberi nomor, dan diekspor ke
+ * Excel / KML / KMZ.
+ * ============================================================ */
+(function(){
+'use strict';
+const $ = (id) => document.getElementById(id);
+const APP_NAME = 'Penghitung Bangunan Otomatis';
+
+/* ================= State ================= */
+const state = {
+  base: 'osm',
+  dmode: 'map',
+  boundaryRings: null,       // [ [ [lat,lng], ... ], ... ] (rings luar saja)
+  boundaryLayer: null,
+  layerResults: null,
+  results: [],
+  tool: null,                // null | 'draw' | 'pickA' | 'pickB'
+  drawPts: [],
+  drawPreview: null,
+  drawVertices: [],
+  img: null,                 // {img:Image, w, h, overlay, url}
+  geo: null,                 // {rr,ri,tx,ty,W,H} similarity transform px->merc
+  geoPick: { A:null, B:null },
+  lastRunMeta: null
+};
+
+/* ================= Map ================= */
+if (window.__noLeaflet || typeof L === 'undefined') {
+  document.body.innerHTML = '<div style="padding:24px;font:14px/1.6 Segoe UI,Arial"><b>Gagal memuat Leaflet dari internet.</b><br>Aplikasi ini butuh koneksi internet saat pertama kali dibuka. Pastikan internet aktif lalu muat ulang halaman.</div>';
+  return;
+}
+const map = L.map('map', { zoomControl:true, worldCopyJump:true }).setView([-7.7695, 110.4145], 17);
+const baseOSM = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, crossOrigin: true,
+  attribution: '&copy; OpenStreetMap contributors'
+});
+const baseEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19, crossOrigin: true,
+  attribution: 'Citra &copy; Esri, Maxar, Earthstar Geographics'
+});
+baseOSM.addTo(map);
+state.layerResults = L.layerGroup().addTo(map);
+
+function currentBase(){ return state.base === 'sat' ? baseEsri : baseOSM; }
+function currentBaseName(){ return state.base === 'sat' ? 'Satelit Esri' : 'OpenStreetMap'; }
+
+document.querySelectorAll('input[name=base]').forEach(r => r.addEventListener('change', () => {
+  state.base = r.value;
+  map.removeLayer(baseOSM); map.removeLayer(baseEsri);
+  currentBase().addTo(map);
+}));
+
+/* ================= Geodesi ================= */
+function metersPerPixel(lat, z){ return 156543.03392 * Math.cos(lat*Math.PI/180) / Math.pow(2, z); }
+function llToMerc(lat, lng){
+  const p = L.Projection.SphericalMercator.project(L.latLng(lat, lng));
+  return { x:p.x, y:p.y };
+}
+function mercToLL(x, y){
+  const p = L.Projection.SphericalMercator.unproject(L.point(x, y));
+  return { lat:p.lat, lng:p.lng };
+}
+function haversine(lat1, lng1, lat2, lng2){
+  const R=6371000, d=Math.PI/180;
+  const dLat=(lat2-lat1)*d, dLng=(lng2-lng1)*d;
+  const a=Math.sin(dLat/2)**2 + Math.cos(lat1*d)*Math.cos(lat2*d)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+// Luas poligon (ring latlng) dalam m² — aproksimasi equirectangular lokal.
+function ringAreaM2(ring){
+  if (!ring || ring.length < 3) return 0;
+  let lat0=0, lng0=0;
+  ring.forEach(p=>{ lat0+=p[0]; lng0+=p[1]; });
+  lat0/=ring.length; lng0/=ring.length;
+  const kx=111320*Math.cos(lat0*Math.PI/180), ky=110574;
+  let s=0;
+  for (let i=0;i<ring.length;i++){
+    const a=ring[i], b=ring[(i+1)%ring.length];
+    s += (a[1]-lng0)*kx*(b[0]-lat0)*ky - (b[1]-lng0)*kx*(a[0]-lat0)*ky;
+  }
+  return Math.abs(s)/2;
+}
+function ringPerimeterM(ring){
+  let s=0;
+  for (let i=0;i<ring.length;i++){
+    const a=ring[i], b=ring[(i+1)%ring.length];
+    s += haversine(a[0],a[1],b[0],b[1]);
+  }
+  return s;
+}
+function ringBbox(ring){
+  let n=-90,s=90,w=180,e=-180;
+  ring.forEach(p=>{ n=Math.max(n,p[0]); s=Math.min(s,p[0]); w=Math.min(w,p[1]); e=Math.max(e,p[1]); });
+  return { n,s,w,e };
+}
+function pointInRing(lat, lng, ring){
+  let inside=false;
+  for (let i=0,j=ring.length-1; i<ring.length; j=i++){
+    const yi=ring[i][0], xi=ring[i][1], yj=ring[j][0], xj=ring[j][1];
+    if (((yi>lat)!==(yj>lat)) && (lng < (xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function pointInBoundary(lat, lng){
+  if (!state.boundaryRings) return true;
+  return state.boundaryRings.some(r => pointInRing(lat, lng, r));
+}
+function boundaryBbox(){
+  const all=[];
+  state.boundaryRings.forEach(r=>all.push(...r));
+  return ringBbox(all);
+}
+
+/* ================= UI umum ================= */
+function toast(msg, kind){
+  const t=document.createElement('div');
+  t.className='toast' + (kind? ' '+kind : '');
+  t.textContent=msg;
+  $('toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(()=>t.remove(),400); }, 5200);
+}
+function showProgress(txt){ $('progressText').textContent=txt||'Memproses…'; $('progress').classList.remove('hidden'); }
+function setProgress(txt){ $('progressText').textContent=txt; }
+function hideProgress(){ $('progress').classList.add('hidden'); }
+function tick(ms){ return new Promise(res=>setTimeout(res, ms||20)); }
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function num(v, d){ return (Math.round(v*Math.pow(10,d||2))/Math.pow(10,d||2)).toLocaleString('id-ID'); }
+function nowStr(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function download(blob, name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* Zoom chip */
+function updateChips(){
+  const z=map.getZoom(), mpp=metersPerPixel(map.getCenter().lat, z);
+  const cz=$('chipZoom');
+  cz.textContent='Zoom '+z+' · '+mpp.toFixed(2)+' m/px';
+  cz.style.background = z>=18 ? 'rgba(22,163,74,.85)' : (z>=16 ? 'rgba(217,119,6,.85)' : 'rgba(220,38,38,.85)');
+  $('zoomHint').innerHTML = z>=18
+    ? '<span class="status-ok">✔ Zoom ideal</span> untuk deteksi bangunan (zoom ≥ 18).'
+    : (z>=16 ? '<span class="status-warn">⚠ Perbesar ke zoom ≥ 18</span> untuk deteksi paling akurat.'
+             : '<span class="status-bad">✖ Zoom terlalu kecil</span> — perbesar peta (zoom ≥ 18) agar bangunan jelas terlihat.');
+  $('chipCount').textContent = state.results.length + ' bangunan';
+}
+map.on('zoomend moveend', updateChips);
+
+/* Menu mobile */
+$('btnMenu').addEventListener('click', ()=> $('sidebar').classList.toggle('open'));
+map.on('click', ()=>{ if(window.innerWidth<=760) $('sidebar').classList.remove('open'); });
+
+/* Mode deteksi */
+document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', ()=>{ state.dmode=r.value; }));
+
+/* Ke boundary */
+$('btnFitB').addEventListener('click', ()=>{
+  if (!state.boundaryRings){ toast('Boundary belum ada.', 'err'); return; }
+  const b=boundaryBbox();
+  map.fitBounds([[b.s,b.w],[b.n,b.e]], {padding:[20,20]});
+});
+/* ================= Boundary ================= */
+const BND_STYLE = { color:'#c026d3', weight:2.5, fillColor:'#c026d3', fillOpacity:0.10, dashArray:null };
+
+function clearDraw(){
+  if (state.drawPreview){ map.removeLayer(state.drawPreview); state.drawPreview=null; }
+  state.drawVertices.forEach(v=>map.removeLayer(v)); state.drawVertices=[];
+  state.drawPts=[];
+}
+function setTool(t){
+  state.tool = (state.tool===t) ? null : t;
+  const draw = state.tool==='draw';
+  $('btnDrawB').classList.toggle('active', draw);
+  $('btnPickA').classList.toggle('active', state.tool==='pickA');
+  $('btnPickB').classList.toggle('active', state.tool==='pickB');
+  $('drawTools').classList.toggle('hidden', !draw);
+  document.getElementById('map').style.cursor = state.tool ? 'crosshair' : '';
+  if (draw) clearDraw();
+  if (!state.tool) return;
+  const tips = {
+    draw: 'Klik pada peta untuk menambah titik boundary (minimal 3 titik), lalu klik ✅ Selesai.',
+    pickA: 'Klik lokasi TITIK A pada citra di peta (pilih titik yang jelas, mis. sudut persimpangan).',
+    pickB: 'Klik lokasi TITIK B pada citra di peta (pilih titik yang berjauhan dari A, mis. sudut lain).'
+  };
+  toast(tips[t]);
+}
+$('btnDrawB').addEventListener('click', ()=>setTool('draw'));
+$('btnCancelDraw').addEventListener('click', ()=>{
+  clearDraw();
+  if (state.tool==='draw') setTool('draw'); // toggle mode off
+});
+$('btnUndoPt').addEventListener('click', ()=>{
+  state.drawPts.pop(); redrawDraw();
+});
+$('btnFinishB').addEventListener('click', finishDraw);
+
+function redrawDraw(){
+  if (state.drawPreview){ map.removeLayer(state.drawPreview); state.drawPreview=null; }
+  state.drawVertices.forEach(v=>map.removeLayer(v)); state.drawVertices=[];
+  state.drawPts.forEach(p=>{
+    state.drawVertices.push(L.circleMarker(p, {radius:4, color:'#c026d3', weight:2, fillOpacity:1}).addTo(map));
+  });
+  if (state.drawPts.length>=2){
+    state.drawPreview = L.polyline(state.drawPts.concat([state.drawPts[0]]), {color:'#c026d3', weight:2, dashArray:'6 6'}).addTo(map);
+  }
+}
+function finishDraw(){
+  if (state.drawPts.length<3){ toast('Minimal 3 titik untuk boundary. Klik peta untuk menambah titik.', 'err'); return; }
+  const ring = state.drawPts.map(p=>[p.lat, p.lng]);
+  clearDraw();
+  setTool('draw'); // toggles off
+  setBoundaryRings([ring], true);
+}
+map.on('click', (e)=>{
+  if (state.tool==='draw'){
+    state.drawPts.push(e.latlng); redrawDraw();
+  } else if (state.tool==='pickA' || state.tool==='pickB'){
+    pickImagePoint(state.tool==='pickA' ? 'A' : 'B', e.latlng);
+  }
+});
+
+function setBoundaryRings(rings, fit){
+  if (state.boundaryLayer){ map.removeLayer(state.boundaryLayer); state.boundaryLayer=null; }
+  state.boundaryRings = rings;
+  state.boundaryLayer = L.layerGroup();
+  rings.forEach(ring=>{
+    L.polygon(ring, {...BND_STYLE, interactive:false}).addTo(state.boundaryLayer);
+  });
+  state.boundaryLayer.addTo(map);
+  let luas=0;
+  rings.forEach(r=>luas+=ringAreaM2(r));
+  const info=$('bInfo');
+  if (luas >= 1e6) info.innerHTML='<b>Boundary aktif</b> — '+rings.length+' area · '+num(luas/1e6,2)+' km²';
+  else info.innerHTML='<b>Boundary aktif</b> — '+rings.length+' area · '+num(luas,0)+' m²';
+  $('btnFitB').disabled=false;
+  if (fit){
+    const b=boundaryBbox();
+    map.fitBounds([[b.s,b.w],[b.n,b.e]], {padding:[20,20]});
+  }
+}
+function clearBoundary(){
+  if (state.boundaryLayer){ map.removeLayer(state.boundaryLayer); state.boundaryLayer=null; }
+  state.boundaryRings=null;
+  $('bInfo').textContent='Boundary belum ada. Impor file KMZ/KML atau gambar manual di peta.';
+  $('btnFitB').disabled=true;
+}
+$('btnClearB').addEventListener('click', clearBoundary);
+
+/* ---- Impor KMZ / KML ---- */
+$('btnImportB').addEventListener('click', ()=> $('fileBoundary').click());
+$('fileBoundary').addEventListener('change', async (e)=>{
+  const f=e.target.files[0]; e.target.value='';
+  if (!f) return;
+  try{
+    const rings = await parseBoundaryFile(f);
+    if (!rings.length){ toast('Tidak ditemukan poligon di file tersebut.', 'err'); return; }
+    setBoundaryRings(rings, true);
+    toast('Boundary dimuat: '+rings.length+' area (koordinat mengikuti file, akurat di peta).', 'ok');
+  }catch(err){
+    console.error(err);
+    toast('Gagal membaca file: '+err.message, 'err');
+  }
+});
+async function parseBoundaryFile(file){
+  let kmlText;
+  const name=file.name.toLowerCase();
+  if (name.endsWith('.kmz')){
+    if (typeof JSZip === 'undefined') throw new Error('JSZip belum termuat — butuh internet saat pertama kali membuka aplikasi.');
+    const zip=await JSZip.loadAsync(file);
+    const entries=[];
+    zip.forEach((path, entry)=>{ if (path.toLowerCase().endsWith('.kml') && !entry.dir) entries.push(entry); });
+    if (!entries.length) throw new Error('Tidak ada file .kml di dalam KMZ.');
+    kmlText = await entries[0].async('string');
+  } else {
+    kmlText = await file.text();
+  }
+  return parseKMLRings(kmlText);
+}
+function parseKMLRings(kmlText){
+  const doc=new DOMParser().parseFromString(kmlText, 'text/xml');
+  const rings=[];
+  const getNums=(s)=>{
+    const out=[];
+    String(s).trim().split(/\s+/).forEach(tok=>{
+      const p=tok.split(',');
+      if (p.length>=2){
+        const lng=parseFloat(p[0]), lat=parseFloat(p[1]);
+        if (isFinite(lat)&&isFinite(lng)) out.push([lat,lng]);
+      }
+    });
+    return out;
+  };
+  // Polygon: outerBoundaryIs + innerBoundaryIs (ring dalam diabaikan untuk boundary)
+  const polys=Array.from(doc.getElementsByTagName('Polygon'));
+  polys.forEach(poly=>{
+    const outers=poly.getElementsByTagName('outerBoundaryIs');
+    let ring=null;
+    if (outers.length){
+      const c=outers[0].getElementsByTagName('coordinates');
+      if (c.length) ring=getNums(c[0].textContent);
+    } else {
+      const c=poly.getElementsByTagName('coordinates');
+      if (c.length) ring=getNums(c[0].textContent);
+    }
+    if (ring && ring.length>=3){
+      if (ring.length>=4 && ring[0][0]===ring[ring.length-1][0] && ring[0][1]===ring[ring.length-1][1]) ring.pop();
+      rings.push(ring);
+    }
+  });
+  // LineString tertutup / tugas boundary berupa garis → dianggap ring
+  Array.from(doc.getElementsByTagName('LineString')).forEach(ls=>{
+    const c=ls.getElementsByTagName('coordinates');
+    if (!c.length) return;
+    const ring=getNums(c[0].textContent);
+    if (ring && ring.length>=3){
+      if (ring.length>=4 && ring[0][0]===ring[ring.length-1][0] && ring[0][1]===ring[ring.length-1][1]) ring.pop();
+      rings.push(ring);
+    }
+  });
+  // LinearRing langsung (tanpa Polygon wrapper)
+  if (!rings.length){
+    Array.from(doc.getElementsByTagName('LinearRing')).forEach(lr=>{
+      const c=lr.getElementsByTagName('coordinates');
+      if (!c.length) return;
+      const ring=getNums(c[0].textContent);
+      if (ring && ring.length>=3) rings.push(ring);
+    });
+  }
+  return rings;
+}
+/* ================= Deteksi: mesin Computer Vision ================= */
+function boxMeanOf(I, W1, x, y, half, w, h){
+  let x0=x-half, y0=y-half, x1=x+half, y1=y+half;
+  if (x0<0)x0=0; if (y0<0)y0=0; if (x1>w-1)x1=w-1; if (y1>h-1)y1=h-1;
+  const s = I[(y1+1)*W1+(x1+1)] - I[y0*W1+(x1+1)] - I[(y1+1)*W1+x0] + I[y0*W1+x0];
+  return s / ((x1-x0+1)*(y1-y0+1));
+}
+function morphOpen(mask, w, h, iter){
+  let m=mask, tmp=new Uint8Array(w*h);
+  for (let it=0; it<iter; it++){
+    // erode
+    for (let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;
+      tmp[i] = (m[i] && x>0&&m[i-1] && x<w-1&&m[i+1] && y>0&&m[i-w] && y<h-1&&m[i+w] &&
+                m[i-w-1]&&m[i-w+1]&&m[i+w-1]&&m[i+w+1]) ? 1 : 0;
+    }
+    // dilate
+    for (let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;
+      m[i] = (tmp[i] || (x>0&&tmp[i-1]) || (x<w-1&&tmp[i+1]) || (y>0&&tmp[i-w]) || (y<h-1&&tmp[i+w]) ||
+              tmp[i-w-1]||tmp[i-w+1]||tmp[i+w-1]||tmp[i+w+1]) ? 1 : 0;
+    }
+  }
+  return m;
+}
+function labelComponents(mask, w, h){
+  const lab=new Int32Array(w*h);
+  const comps=[];
+  const stack=new Int32Array(w*h);
+  for (let i0=0;i0<w*h;i0++){
+    if (!mask[i0] || lab[i0]) continue;
+    const id=comps.length+1;
+    let sp=0; stack[sp++]=i0; lab[i0]=id;
+    let n=0, minx=w, maxx=0, miny=h, maxy=0, sx=0, sy=0;
+    while (sp>0){
+      const i=stack[--sp];
+      const x=i%w, y=(i/w)|0;
+      n++; sx+=x; sy+=y;
+      if (x<minx)minx=x; if (x>maxx)maxx=x; if (y<miny)miny=y; if (y>maxy)maxy=y;
+      for (let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if (!dx&&!dy) continue;
+        const nx=x+dx, ny=y+dy;
+        if (nx<0||ny<0||nx>=w||ny>=h) continue;
+        const q=ny*w+nx;
+        if (mask[q] && !lab[q]){ lab[q]=id; stack[sp++]=q; }
+      }
+    }
+    comps.push({ id, n, minx, maxx, miny, maxy, cx:sx/n, cy:sy/n });
+  }
+  return { lab, comps };
+}
+function traceContour(isComp, w, h, sx, sy){
+  const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const pts=[[sx,sy]];
+  let cx=sx, cy=sy, b=4; // backtrack: arah ke piksel sebelumnya (barat)
+  let state0=null;
+  const maxSteps=Math.min(30000, 4*(w+h)+2000);
+  for (let step=0; step<maxSteps; step++){
+    let found=-1;
+    for (let k=1;k<=8;k++){
+      const d=(b+k)%8;
+      const nx=cx+dirs[d][0], ny=cy+dirs[d][1];
+      if (nx>=0&&ny>=0&&nx<w&&ny<h&&isComp(nx,ny)){ found=d; break; }
+    }
+    if (found<0) break;
+    const d=found;
+    const nx=cx+dirs[d][0], ny=cy+dirs[d][1];
+    b=(d+4)%8;
+    cx=nx; cy=ny;
+    const st=cx+','+cy+','+b;
+    if (state0===null){ state0=st; continue; }
+    if (st===state0) break; // kontur tertutup — keadaan awal berulang
+    pts.push([cx,cy]);
+  }
+  return pts;
+}
+function dpSimplify(pts, eps){
+  if (pts.length>4000){ // pengaman: desimasi sebelum DP agar tidak O(n²) ekstrem
+    const stp=Math.ceil(pts.length/4000);
+    const dec=[];
+    for (let i=0;i<pts.length;i+=stp) dec.push(pts[i]);
+    pts=dec;
+  }
+  const n=pts.length;
+  if (n<4) return pts;
+  const keep=new Uint8Array(n); keep[0]=1; keep[n-1]=1;
+  const sqD=(p,a,b)=>{
+    const dx=b[0]-a[0], dy=b[1]-a[1];
+    const L2=dx*dx+dy*dy;
+    if (L2===0){ const ex=p[0]-a[0], ey=p[1]-a[1]; return ex*ex+ey*ey; }
+    let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;
+    t=Math.max(0, Math.min(1, t));
+    const ex=p[0]-a[0]-t*dx, ey=p[1]-a[1]-t*dy;
+    return ex*ex+ey*ey;
+  };
+  const stack=[[0,n-1]];
+  while (stack.length){
+    const [i0,i1]=stack.pop();
+    let dmax=-1, idx=-1;
+    for (let i=i0+1;i<i1;i++){
+      const d=sqD(pts[i], pts[i0], pts[i1]);
+      if (d>dmax){ dmax=d; idx=i; }
+    }
+    if (dmax > eps*eps){ keep[idx]=1; stack.push([i0,idx],[idx,i1]); }
+  }
+  const out=[];
+  for (let i=0;i<n;i++) if (keep[i]) out.push(pts[i]);
+  return out;
+}
+function pointInRingsPx(x, y, ringsPx){
+  if (!ringsPx) return true;
+  return ringsPx.some(ring=>{
+    let inside=false;
+    for (let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const yi=ring[i][1], xi=ring[i][0], yj=ring[j][1], xj=ring[j][0];
+      if (((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside;
+    }
+    return inside;
+  });
+}
+/* Pipeline utama: ImageData -> komponen bangunan (ruang piksel) */
+function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings){
+  const w=imgData.width, h=imgData.height, data=imgData.data, N=w*h;
+  const gray=new Float32Array(N);
+  for (let i=0;i<N;i++){
+    const j=i*4;
+    gray[i]=0.299*data[j]+0.587*data[j+1]+0.114*data[j+2];
+  }
+  const W1=w+1;
+  const I=new Float64Array(W1*(h+1));
+  for (let y=0;y<h;y++){
+    let rs=0;
+    for (let x=0;x<w;x++){ rs+=gray[y*w+x]; I[(y+1)*W1+(x+1)]=I[y*W1+(x+1)]+rs; }
+  }
+  const half=(opts.win>>1), k=opts.k;
+  const minPx=Math.max(9, opts.minM2/(mpp*mpp));
+  const maxPx=opts.maxM2/(mpp*mpp);
+  const maxDimPx=opts.maxDimM/mpp;
+
+  const found=[];
+  ['bright','dark'].forEach(mode=>{
+    let mask=new Uint8Array(N);
+    for (let y=0;y<h;y++){
+      for (let x=0;x<w;x++){
+        const i=y*w+x, v=gray[i], mu=boxMeanOf(I,W1,x,y,half,w,h);
+        if (mode==='bright'){ if (v>mu+k) mask[i]=1; }
+        else { if (v<mu-k) mask[i]=1; }
+      }
+    }
+    mask=morphOpen(mask,w,h,opts.openIter);
+    const {lab, comps}=labelComponents(mask,w,h);
+    comps.forEach(c=>{
+      const bw=c.maxx-c.minx+1, bh=c.maxy-c.miny+1;
+      if (c.n<minPx || c.n>maxPx) return;
+      const fill=c.n/(bw*bh);
+      if (fill<opts.fillMin) return;
+      const aspect=Math.max(bw,bh)/Math.max(1,Math.min(bw,bh));
+      if (aspect>4.5) return;
+      if (Math.max(bw,bh)>maxDimPx) return;
+      if (!pointInRingsPx(c.cx, c.cy, boundaryPxRings)) return;
+      // telusuri tepi komponen
+      let sy=c.miny, sx=-1;
+      outer: for (let y=c.miny;y<=c.maxy;y++){
+        for (let x=c.minx;x<=c.maxx;x++){
+          if (mask[y*w+x] && lab[y*w+x]===c.id){ sy=y; sx=x; break outer; }
+        }
+      }
+      if (sx<0) return;
+      const contour=traceContour((px,py)=>mask[py*w+px]&&lab[py*w+px]===c.id, w, h, sx, sy);
+      const poly=dpSimplify(contour, 1.5);
+      if (poly.length<3) return;
+      found.push({ polyPx:poly, cx:c.cx, cy:c.cy, n:c.n, bw, bh,
+        minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy, mode });
+    });
+  });
+  // dedupe overlap terang/gelap (objek sama terdeteksi dua kali)
+  found.sort((a,b)=>b.n-a.n);
+  const kept=[];
+  found.forEach(f=>{
+    const clash=kept.some(g=>{
+      const ix=Math.max(0, Math.min(f.maxx,g.maxx)-Math.max(f.minx,g.minx));
+      const iy=Math.max(0, Math.min(f.maxy,g.maxy)-Math.max(f.miny,g.miny));
+      const inter=ix*iy;
+      const aF=(f.maxx-f.minx)*(f.maxy-f.miny), aG=(g.maxx-g.minx)*(g.maxy-g.miny);
+      const smaller=Math.min(aF,aG);
+      return smaller>0 && inter/smaller>0.55;
+    });
+    if (!clash) kept.push(f);
+  });
+  return kept;
+}
+/* ================= Deteksi dari peta saat ini ================= */
+function tileUrlFor(base, z, x, y){
+  if (base==='sat') return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
+  return 'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';
+}
+async function fetchTile(url){
+  try{
+    const r=await fetch(url, {mode:'cors'});
+    if (!r.ok) throw new Error('http '+r.status);
+    const blob=await r.blob();
+    return await createImageBitmap(blob);
+  }catch(e){
+    return await new Promise((res,rej)=>{
+      const im=new Image(); im.crossOrigin='anonymous';
+      im.onload=()=>res(im); im.onerror=rej; im.src=url;
+    });
+  }
+}
+async function captureMapCanvas(){
+  const z=Math.round(map.getZoom());
+  const b=map.getBounds();
+  const pnw=map.project(b.getNorthWest(), z), pse=map.project(b.getSouthEast(), z);
+  const fullW=pse.x-pnw.x, fullH=pse.y-pnw.y;
+  const scale=Math.min(1, 2200/Math.max(fullW, fullH));
+  const w=Math.max(1,Math.ceil(fullW*scale)), h=Math.max(1,Math.ceil(fullH*scale));
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d', {willReadFrequently:true});
+  ctx.fillStyle='#9aa3ad'; ctx.fillRect(0,0,w,h);
+  const tx0=Math.floor(pnw.x/256), tx1=Math.floor((pse.x-1)/256);
+  const ty0=Math.floor(pnw.y/256), ty1=Math.floor((pse.y-1)/256);
+  let missing=0, total=0;
+  const jobs=[];
+  for (let ty=ty0; ty<=ty1; ty++){
+    for (let tx=tx0; tx<=tx1; tx++){
+      const px=(tx*256-pnw.x)*scale, py=(ty*256-pnw.y)*scale, ts=256*scale;
+      if (ty<0 || ty>=Math.pow(2,z)){ continue; }
+      total++;
+      const wx=((tx%Math.pow(2,z))+Math.pow(2,z))%Math.pow(2,z);
+      jobs.push(fetchTile(tileUrlFor(state.base, z, wx, ty)).then(
+        bmp=>ctx.drawImage(bmp, px, py, ts, ts),
+        ()=>{ missing++; }
+      ));
+    }
+  }
+  await Promise.all(jobs);
+  return { canvas, ctx, scale, pnw, z, missing, total };
+}
+function optsFromUI(){
+  const sens=parseFloat($('sens').value);
+  return {
+    win: 25,
+    k: Math.round(30 - 2.4*sens),
+    openIter: sens>=8 ? 1 : 2,
+    fillMin: Math.max(0.30, 0.62 - 0.03*sens),
+    minM2: Math.max(1, parseFloat($('minM2').value)||15),
+    maxM2: Math.max(20, parseFloat($('maxM2').value)||5000),
+    maxDimM: 150
+  };
+}
+async function runDetectionFromMap(){
+  const z0=Math.round(map.getZoom());
+  if (z0<16 && !confirm('Zoom saat ini '+z0+' (rekomendasi ≥ 18). Bangunan kecil bisa terlewat atau salah hitung. Tetap lanjutkan?')) return;
+  if (!state.boundaryRings && !confirm('Boundary belum di-set. Hitung bangunan pada seluruh area yang terlihat di layar?')) return;
+  // pastikan boundary berada dalam tampilan sebelum mengambil tile
+  if (state.boundaryRings){
+    const bb=boundaryBbox();
+    const vb=map.getBounds();
+    const inside = vb.getSouth()<=bb.s && vb.getNorth()>=bb.n && vb.getWest()<=bb.w && vb.getEast()>=bb.e;
+    if (!inside){
+      map.fitBounds([[bb.s,bb.w],[bb.n,bb.e]], {padding:[30,30]});
+      const zz=Math.round(map.getZoom());
+      if (zz<16) map.setZoom(16);
+      await tick(900);
+      if (Math.round(map.getZoom())<18 && !confirm('Zoom akhir '+Math.round(map.getZoom())+' (rekomendasi ≥ 18). Lanjutkan deteksi?')) return;
+    }
+  }
+  showProgress('Memuat tile peta…');
+  try{
+    const z=Math.round(map.getZoom());
+    const cap=await captureMapCanvas();
+    if (cap.missing>0) toast(cap.missing+' tile gagal dimuat — hasil bisa kurang akurat.', 'err');
+    const lat0=map.getCenter().lat;
+    const mpp=metersPerPixel(lat0, z)/cap.scale;
+    setProgress('Menganalisis citra (terang & gelap)…');
+    await tick();
+    const imgData=cap.ctx.getImageData(0,0,cap.canvas.width,cap.canvas.height);
+    const pxLL=(x,y)=>{
+      const lp=L.point(cap.pnw.x + x/cap.scale, cap.pnw.y + y/cap.scale);
+      const ll=map.unproject(lp, z);
+      return [ll.lat, ll.lng];
+    };
+    const llPx=(lat,lng)=>{
+      const lp=map.project(L.latLng(lat,lng), z);
+      return [(lp.x-cap.pnw.x)*cap.scale, (lp.y-cap.pnw.y)*cap.scale];
+    };
+    const bpx = state.boundaryRings ? state.boundaryRings.map(r=>r.map(p=>llPx(p[0],p[1]))) : null;
+    setProgress('Mendeteksi bangunan…');
+    await tick(30);
+    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx);
+    setProgress('Menyusun hasil…');
+    await tick();
+    const list=comps.map(c=>{
+      const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
+      return makeResult(polyLL, c.n*mpp*mpp, currentBaseName()+' (deteksi citra)');
+    });
+    addResults(list, { sumber:'Deteksi citra — '+currentBaseName(), zoom:z, mpp:mpp });
+  }catch(err){
+    console.error(err);
+    toast('Deteksi gagal: '+err.message, 'err');
+  }finally{
+    hideProgress();
+  }
+}
+
+/* ================= Citra terunggah + georeferensi ================= */
+$('btnImportImg').addEventListener('click', ()=> $('fileImage').click());
+$('fileImage').addEventListener('change', async (e)=>{
+  const f=e.target.files[0]; e.target.value='';
+  if (!f) return;
+  try{
+    const url=await new Promise((res,rej)=>{
+      const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f);
+    });
+    const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+    removeImageOverlay();
+    // tempatkan menutupi ~80% tampilan peta (belum tergeoreferensi)
+    const b=map.getBounds().pad(-0.12);
+    const overlay=L.imageOverlay(url, [[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]], {opacity:0.85}).addTo(map);
+    state.img={ img, w:img.naturalWidth, h:img.naturalHeight, overlay, url };
+    state.geo=null; state.geoPick={A:null,B:null};
+    $('latA').value=''; $('lngA').value=''; $('latB').value=''; $('lngB').value='';
+    $('imgPanel').classList.remove('hidden');
+    $('btnRemoveImg').classList.remove('hidden');
+    $('imgInfo').innerHTML='<b>Citra terunggah:</b> '+esc(f.name)+' ('+img.naturalWidth+'×'+img.naturalHeight+' px). Belum tergeoreferensi — lakukan georeferensi di bawah agar koordinat &amp; ekspor akurat.';
+    toast('Citra dimuat. Lakukan georeferensi 2 titik agar koordinat akurat.');
+  }catch(err){
+    toast('Gagal memuat citra: '+err.message, 'err');
+  }
+});
+function removeImageOverlay(){
+  if (state.img && state.img.overlay){ map.removeLayer(state.img.overlay); }
+  state.img=null; state.geo=null; state.geoPick={A:null,B:null};
+  $('imgPanel').classList.add('hidden');
+  $('btnRemoveImg').classList.add('hidden');
+}
+$('btnRemoveImg').addEventListener('click', removeImageOverlay);
+$('btnPickA').addEventListener('click', ()=>setTool('pickA'));
+$('btnPickB').addEventListener('click', ()=>setTool('pickB'));
+function pickImagePoint(which, latlng){
+  if (!state.img){ toast('Unggah citra terlebih dahulu.', 'err'); return; }
+  // konversi latlng -> piksel citra berdasarkan penempatan overlay saat ini (proyeksi mercator)
+  const bb=state.img.overlay.getBounds();
+  const mW=llToMerc(bb.getNorth(), bb.getWest()), mE=llToMerc(bb.getNorth(), bb.getEast());
+  const mN=llToMerc(bb.getNorth(), bb.getWest()), mS=llToMerc(bb.getSouth(), bb.getWest());
+  const m=llToMerc(latlng.lat, latlng.lng);
+  const fx=(m.x-mW.x)/Math.max(1e-9,(mE.x-mW.x));
+  const fy=(mN.y-m.y)/Math.max(1e-9,(mN.y-mS.y));
+  const u=fx*state.img.w, v=fy*state.img.h;
+  state.geoPick[which]={ u, v };
+  if (which==='A'){ $('btnPickA').classList.remove('active'); }
+  else { $('btnPickB').classList.remove('active'); }
+  state.tool=null;
+  document.getElementById('map').style.cursor='';
+  toast('Titik '+which+' dipilih pada citra ('+Math.round(u)+', '+Math.round(v)+'). Isi koordinat aslinya, lalu titik yang lain.');
+}
+$('btnApplyGeo').addEventListener('click', ()=>{
+  if (!state.img){ toast('Unggah citra terlebih dahulu.', 'err'); return; }
+  const A=state.geoPick.A, B=state.geoPick.B;
+  if (!A || !B){ toast('Pilih titik A dan B pada citra dahulu (klik "Klik di peta").', 'err'); return; }
+  const aLat=parseFloat($('latA').value), aLng=parseFloat($('lngA').value);
+  const bLat=parseFloat($('latB').value), bLng=parseFloat($('lngB').value);
+  if (![aLat,aLng,bLat,bLng].every(Number.isFinite)){
+    toast('Isi koordinat latitude & longitude titik A dan B.', 'err'); return;
+  }
+  const am=llToMerc(aLat,aLng), bm=llToMerc(bLat,bLng);
+  const du=B.u-A.u, dv=B.v-A.v;
+  if (Math.hypot(du,dv) < 10){ toast('Titik A dan B terlalu berdekatan pada citra — pilih dua titik yang berjauhan.', 'err'); return; }
+  const wr=bm.x-am.x, wi=bm.y-am.y;
+  const den=du*du+dv*dv;
+  // r = (dMerc) / (du - i*dv)  =>  merc = r*(u - i*v) + t
+  const rr=(wr*du - wi*dv)/den, ri=(wr*dv + wi*du)/den;
+  const tx=am.x - (rr*A.u + ri*A.v);
+  const ty=am.y - (ri*A.u - rr*A.v);
+  const lat0=(aLat+bLat)/2;
+  const mppGround=Math.hypot(rr,ri)*Math.cos(lat0*Math.PI/180);
+  if (!(mppGround>0.005 && mppGround<30)){ toast('Resolusi hasil georeferensi tidak masuk akal ('+mppGround.toFixed(3)+' m/px). Periksa koordinat titik A/B.', 'err'); return; }
+  state.geo={ rr, ri, tx, ty, W:state.img.w, H:state.img.h, mpp:mppGround };
+  // posisikan ulang overlay sesuai transformasi
+  const corners=[[0,0],[state.img.w,0],[0,state.img.h],[state.img.w,state.img.h]].map(p=>geoPxToLL(p[0],p[1]));
+  const lls=corners.map(c=>L.latLng(c[0],c[1]));
+  state.img.overlay.setBounds(L.latLngBounds(lls));
+  const rotDeg=Math.atan2(ri,rr)*180/Math.PI;
+  $('imgInfo').innerHTML='<b>Citra tergeoreferensi ✔</b> — resolusi ±'+mppGround.toFixed(2)+' m/px'+(Math.abs(rotDeg)>2 ? ' (perhatian: rotasi '+rotDeg.toFixed(1)+'°, tampilan overlay tidak mengikuti rotasi)' : '')+'. Sekarang bisa menjalankan deteksi &amp; ekspor.';
+  toast('Georeferensi diterapkan (±'+mppGround.toFixed(2)+' m/px).', 'ok');
+});
+function geoPxToLL(u, v){
+  const g=state.geo;
+  const mx=g.rr*u + g.ri*v + g.tx;
+  const my=g.ri*u - g.rr*v + g.ty;
+  const ll=mercToLL(mx,my);
+  return [ll.lat, ll.lng];
+}
+function geoLLToPx(lat, lng){
+  const g=state.geo;
+  const m=llToMerc(lat,lng);
+  const dx=m.x-g.tx, dy=m.y-g.ty;
+  const den=g.rr*g.rr+g.ri*g.ri;
+  const u=( g.rr*dx + g.ri*dy)/den;
+  const v=(-g.ri*dx + g.rr*dy)/den;
+  return [u,v];
+}
+async function runDetectionFromImage(){
+  if (!state.img){ toast('Unggah citra dahulu (Impor Citra).', 'err'); return; }
+  if (!state.geo){ toast('Lakukan georeferensi 2 titik dahulu agar koordinat akurat.', 'err'); return; }
+  showProgress('Menyiapkan citra…');
+  try{
+    const img=state.img.img;
+    const scale=Math.min(1, 4096/Math.max(img.naturalWidth, img.naturalHeight));
+    const w=Math.round(img.naturalWidth*scale), h=Math.round(img.naturalHeight*scale);
+    const canvas=document.createElement('canvas');
+    canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(img, 0, 0, w, h);
+    const kScale=state.img.w/w; // piksel analisis -> piksel citra asli
+    const mpp=state.geo.mpp*kScale;
+    setProgress('Menganalisis citra (terang & gelap)…');
+    await tick();
+    const imgData=ctx.getImageData(0,0,w,h);
+    const pxLL=(x,y)=>geoPxToLL(x*kScale, y*kScale);
+    const bpx = state.boundaryRings ? state.boundaryRings.map(r=>r.map(p=>geoLLToPx(p[0],p[1]).map(c=>c/kScale))) : null;
+    setProgress('Mendeteksi bangunan…');
+    await tick(30);
+    const comps=detectBuildingsInCanvas(imgData, mpp, optsFromUI(), bpx);
+    setProgress('Menyusun hasil…');
+    await tick();
+    const list=comps.map(c=>{
+      const polyLL=c.polyPx.map(p=>pxLL(p[0],p[1]));
+      return makeResult(polyLL, c.n*mpp*mpp, 'Citra terunggah');
+    });
+    addResults(list, { sumber:'Deteksi citra terunggah (±'+mpp.toFixed(2)+' m/px)', zoom:'-', mpp:mpp });
+  }catch(err){
+    console.error(err);
+    toast('Deteksi gagal: '+err.message, 'err');
+  }finally{
+    hideProgress();
+  }
+}
+/* ================= Hasil ================= */
+function polyDimsM(polyLL){
+  if (!polyLL.length) return { panjang:0, lebar:0 };
+  const lat0=polyLL.reduce((s,p)=>s+p[0],0)/polyLL.length;
+  const kx=111320*Math.cos(lat0*Math.PI/180), ky=110574;
+  let n=-1e12,s=1e12,w=1e12,e=-1e12;
+  polyLL.forEach(p=>{ const x=p[1]*kx, y=p[0]*ky; n=Math.max(n,y); s=Math.min(s,y); w=Math.min(w,x); e=Math.max(e,x); });
+  return { panjang:e-w, lebar:n-s };
+}
+function makeResult(polyLL, luasM2, sumber){
+  const dims=polyDimsM(polyLL);
+  let lat=0, lng=0;
+  polyLL.forEach(p=>{ lat+=p[0]; lng+=p[1]; });
+  lat/=polyLL.length; lng/=polyLL.length;
+  return {
+    poly: polyLL,
+    centroid: [lat, lng],
+    luas: luasM2,
+    panjang: dims.panjang,
+    lebar: dims.lebar,
+    keliling: ringPerimeterM(polyLL),
+    sumber: sumber || '-'
+  };
+}
+function makeResultMulti(outer, holes, sumber){
+  const luas=ringAreaM2(outer) - holes.reduce((s,h)=>s+ringAreaM2(h),0);
+  const res=makeResult(outer, luas, sumber);
+  res.holes=holes;
+  return res;
+}
+function addResults(list, meta){
+  // urutkan utara→selatan lalu barat→timur (urutan pembacaan)
+  list.sort((a,b)=> b.centroid[0]-a.centroid[0] || a.centroid[1]-b.centroid[1]);
+  state.results=list;
+  state.lastRunMeta=meta;
+  renderResults();
+}
+function renderResults(){
+  state.layerResults.clearLayers();
+  const showNum=$('showNum').checked;
+  state.results.forEach((r, idx)=>{
+    r.num=idx+1;
+    const layers=[r.poly].concat(r.holes||[]);
+    const poly=L.polygon(layers, {
+      color:'#00e5ff', weight:1.6, fillColor:'#00e5ff', fillOpacity:0.14
+    }).bindTooltip('<b>Bangunan #'+r.num+'</b><br>Luas ±'+num(r.luas,1)+' m²<br>Panjang × Lebar ±'+num(r.panjang,1)+' × '+num(r.lebar,1)+' m', {direction:'top', offset:[0,-8]});
+    poly.addTo(state.layerResults);
+    if (showNum){
+      const bb=ringBbox(r.poly);
+      L.marker([bb.n, (bb.w+bb.e)/2], {
+        interactive:false,
+        icon:L.divIcon({ className:'', html:'<div class="bnum-badge">'+r.num+'</div>', iconSize:[24,15], iconAnchor:[12,15] })
+      }).addTo(state.layerResults);
+    }
+  });
+  const totalLuas=state.results.reduce((s,r)=>s+r.luas,0);
+  const rata=state.results.length? totalLuas/state.results.length : 0;
+  const meta=state.lastRunMeta||{};
+  $('statsBox').innerHTML = state.results.length
+    ? '<table>'+
+      '<tr><td>Jumlah bangunan</td><td>'+state.results.length+'</td></tr>'+
+      '<tr><td>Total luas atap</td><td>'+num(totalLuas,0)+' m²</td></tr>'+
+      '<tr><td>Rata-rata luas</td><td>'+num(rata,1)+' m²</td></tr>'+
+      '<tr><td>Sumber</td><td>'+esc(meta.sumber||'-')+'</td></tr>'+
+      '<tr><td>Zoom / resolusi</td><td>'+(meta.zoom==='-' ? (meta.mpp?('±'+meta.mpp.toFixed(2)+' m/px'):'-') : ('Z'+meta.zoom+(meta.mpp?(' · ±'+meta.mpp.toFixed(2)+' m/px'):'')))+'</td></tr>'+
+      '<tr><td>Waktu</td><td>'+nowStr()+'</td></tr>'+
+      '</table>'
+    : '<span class="status-warn">Tidak ada bangunan terdeteksi. Perbesar zoom (≥18), periksa boundary, atau naikkan sensitivitas.</span>';
+  $('chipCount').textContent=state.results.length+' bangunan';
+}
+function clearResults(){
+  state.results=[]; state.lastRunMeta=null;
+  state.layerResults.clearLayers();
+  renderResults();
+  $('statsBox').textContent='Belum ada hasil. Klik HITUNG BANGUNAN terlebih dahulu.';
+}
+$('btnClearR').addEventListener('click', clearResults);
+$('showNum').addEventListener('change', ()=>{ if (state.results.length) renderResults(); });
+
+/* Tombol HITUNG utama */
+$('btnRun').addEventListener('click', async ()=>{
+  if (state.dmode==='osm') return runOSM();
+  if (state.dmode==='image') return runDetectionFromImage();
+  return runDetectionFromMap();
+});
+
+/* ================= Data bangunan OSM (Overpass) ================= */
+async function runOSM(){
+  showProgress('Mengambil data bangunan OSM…');
+  try{
+    const bb=state.boundaryRings ? (b=>({s:b.s,w:b.w,n:b.n,e:b.e}))(boundaryBbox())
+      : (b=>({s:b.getSouth(),w:b.getWest(),n:b.getNorth(),e:b.getEast()}))(map.getBounds());
+    const pad=0.0;
+    const q='[out:json][timeout:120];(way["building"]('+(bb.s+pad)+','+(bb.w+pad)+','+(bb.n-pad)+','+(bb.e-pad)+');relation["building"]('+bb.s+','+bb.w+','+bb.n+','+bb.e+'););out geom;';
+    const eps=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+    let json=null, lastErr=null;
+    for (const ep of eps){
+      try{
+        const r=await fetch(ep, {method:'POST', body:'data='+encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+        if (r.ok){ json=await r.json(); break; }
+        lastErr=new Error('HTTP '+r.status+' pada '+ep);
+      }catch(e){ lastErr=e; }
+    }
+    if (!json){ toast('Gagal mengambil data OSM (jaringan/endpoint Overpass sedang bermasalah). Coba deteksi citra, atau ulangi nanti. '+(lastErr?lastErr.message:''), 'err'); return; }
+    setProgress('Memproses geometri OSM…');
+    await tick();
+    const list=[];
+    (json.elements||[]).forEach(el=>{
+      if (el.type==='way' && Array.isArray(el.geometry)){
+        const ring=el.geometry.map(g=>[g.lat,g.lon]);
+        if (ring.length>=4){
+          const r=makeResultMulti(ring, [], 'Data OSM (Overpass)');
+          if (r.luas>=1 && pointInBoundary(r.centroid[0], r.centroid[1])) list.push(r);
+        }
+      } else if (el.type==='relation' && Array.isArray(el.members)){
+        const outers=[], inners=[];
+        el.members.forEach(m=>{
+          if (m.type==='way' && Array.isArray(m.geometry)){
+            const ring=m.geometry.map(g=>[g.lat,g.lon]);
+            if (ring.length>=4) (m.role==='inner'?inners:outers).push(ring);
+          }
+        });
+        outers.forEach(o=>{
+          const holes=inners.filter(h=>pointInRing(h[0][0], h[0][1], o));
+          const r=makeResultMulti(o, holes, 'Data OSM (Overpass)');
+          if (r.luas>=1 && pointInBoundary(r.centroid[0], r.centroid[1])) list.push(r);
+        });
+      }
+    });
+    addResults(list, { sumber:'Data bangunan OSM resmi (Overpass)', zoom:'-', mpp:null });
+    toast(list.length+' bangunan OSM dimuat dalam area.', 'ok');
+  }catch(err){
+    console.error(err);
+    toast('Gagal mengambil data OSM: '+err.message, 'err');
+  }finally{
+    hideProgress();
+  }
+}
+
+/* ================= Ekspor ================= */
+function pad3(n){ return String(n).padStart(3,'0'); }
+function kmlRing(ring){
+  const r=ring.slice();
+  if (r.length>=2 && (r[0][0]!==r[r.length-1][0] || r[0][1]!==r[r.length-1][1])) r.push(r[0]);
+  return r.map(p=>p[1].toFixed(7)+','+p[0].toFixed(7)+',0').join(' ');
+}
+function kmlPlacemark(r){
+  let x='<Placemark><name>Bangunan '+pad3(r.num)+'</name>';
+  x+='<ExtendedData>'+
+     '<Data name="Nomor"><value>'+r.num+'</value></Data>'+
+     '<Data name="Luas_m2"><value>'+r.luas.toFixed(1)+'</value></Data>'+
+     '<Data name="Panjang_m"><value>'+r.panjang.toFixed(1)+'</value></Data>'+
+     '<Data name="Lebar_m"><value>'+r.lebar.toFixed(1)+'</value></Data>'+
+     '<Data name="Keliling_m"><value>'+r.keliling.toFixed(1)+'</value></Data>'+
+     '<Data name="Sumber"><value>'+esc(r.sumber)+'</value></Data>'+
+     '</ExtendedData>';
+  x+='<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>'+kmlRing(r.poly)+'</coordinates></LinearRing></outerBoundaryIs>';
+  (r.holes||[]).forEach(h=>{
+    x+='<innerBoundaryIs><LinearRing><coordinates>'+kmlRing(h)+'</coordinates></LinearRing></innerBoundaryIs>';
+  });
+  x+='</Polygon></Placemark>';
+  return x;
+}
+function buildKML(includeResults, includeBoundary, title){
+  let body='';
+  if (includeBoundary && state.boundaryRings){
+    state.boundaryRings.forEach((ring,i)=>{
+      body+='<Placemark><name>Boundary '+(i+1)+'</name><styleUrl>#stBoundary</styleUrl><Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>'+kmlRing(ring)+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>';
+    });
+  }
+  if (includeResults){
+    state.results.forEach(r=>{ body+=kmlPlacemark(r); });
+  }
+  const kml='<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+esc(title)+'</name>'+
+    '<Style id="stBuilding"><LineStyle><color>ffe5e500</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>'+
+    '<Style id="stBoundary"><LineStyle><color>ffd326c0</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>'+
+    '<Folder><name>Bangunan ('+state.results.length+')</name>'+body+'</Folder>'+
+    '</Document></kml>';
+  return kml;
+}
+function buildBoundaryKML(){
+  const kml='<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Boundary Penghitung Bangunan</name>'+
+    '<Style id="stBoundary"><LineStyle><color>ffd326c0</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>'+
+    (state.boundaryRings||[]).map((ring,i)=>'<Placemark><name>Boundary '+(i+1)+'</name><styleUrl>#stBoundary</styleUrl><Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>'+kmlRing(ring)+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>').join('')+
+    '</Document></kml>';
+  return kml;
+}
+$('btnExpKml').addEventListener('click', ()=>{
+  if (!state.results.length){ toast('Belum ada hasil untuk diekspor.', 'err'); return; }
+  download(new Blob([buildKML(true, true, 'Hasil Penghitungan Bangunan')], {type:'application/vnd.google-earth.kml+xml'}), 'hasil-bangunan.kml');
+});
+$('btnExpKmz').addEventListener('click', async ()=>{
+  if (!state.results.length){ toast('Belum ada hasil untuk diekspor.', 'err'); return; }
+  if (typeof JSZip==='undefined'){ toast('JSZip belum termuat — pakai Ekspor KML (butuh internet untuk KMZ).', 'err'); return; }
+  const zip=new JSZip();
+  zip.file('doc.kml', buildKML(true, true, 'Hasil Penghitungan Bangunan'));
+  const blob=await zip.generateAsync({type:'blob', compression:'DEFLATE'});
+  download(blob, 'hasil-bangunan.kmz');
+  toast('KMZ diekspor (berisi '+state.results.length+' bangunan + boundary).', 'ok');
+});
+$('btnExpBnd').addEventListener('click', ()=>{
+  if (!state.boundaryRings){ toast('Boundary belum ada.', 'err'); return; }
+  download(new Blob([buildBoundaryKML()], {type:'application/vnd.google-earth.kml+xml'}), 'boundary.kml');
+});
+$('btnExpXlsx').addEventListener('click', ()=>{
+  if (!state.results.length){ toast('Belum ada hasil untuk diekspor.', 'err'); return; }
+  const rows=state.results.map(r=>[
+    r.num, 'Bangunan '+pad3(r.num),
+    Number(r.centroid[0].toFixed(7)), Number(r.centroid[1].toFixed(7)),
+    Number(r.luas.toFixed(1)), Number(r.panjang.toFixed(1)), Number(r.lebar.toFixed(1)), Number(r.keliling.toFixed(1)),
+    r.sumber, state.lastRunMeta ? state.lastRunMeta.zoom : '-', nowStr()
+  ]);
+  if (typeof XLSX!=='undefined'){
+    const wb=XLSX.utils.book_new();
+    const aoa=[['No','Nama','Latitude','Longitude','Luas (m2)','Panjang (m)','Lebar (m)','Keliling (m)','Sumber','Zoom','Waktu']].concat(rows);
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols']=[{wch:5},{wch:14},{wch:12},{wch:12},{wch:10},{wch:11},{wch:10},{wch:11},{wch:26},{wch:7},{wch:17}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Bangunan');
+    const totLuas=state.results.reduce((s,r)=>s+r.luas,0);
+    const sum=XLSX.utils.aoa_to_sheet([
+      ['Ringkasan Penghitungan Bangunan'],
+      ['Aplikasi', APP_NAME],
+      ['Waktu', nowStr()],
+      ['Sumber data', state.lastRunMeta?state.lastRunMeta.sumber:'-'],
+      ['Jumlah bangunan', state.results.length],
+      ['Total luas atap (m2)', Number(totLuas.toFixed(1))],
+      ['Rata-rata luas (m2)', Number((totLuas/Math.max(1,state.results.length)).toFixed(1))],
+      ['Luas boundary (m2)', state.boundaryRings? Number(state.boundaryRings.reduce((s,r)=>s+ringAreaM2(r),0).toFixed(1)) : '-']
+    ]);
+    sum['!cols']=[{wch:24},{wch:30}];
+    XLSX.utils.book_append_sheet(wb, sum, 'Ringkasan');
+    XLSX.writeFile(wb, 'hasil-bangunan.xlsx');
+    toast('Excel diekspor: '+state.results.length+' baris bangunan.', 'ok');
+  } else {
+    // fallback CSV
+    const head='No;Nama;Latitude;Longitude;Luas (m2);Panjang (m);Lebar (m);Keliling (m);Sumber;Zoom;Waktu';
+    const csv='\uFEFF'+head+'\n'+rows.map(r=>r.map(v=>String(v).replace(/;/g,',')).join(';')).join('\n');
+    download(new Blob([csv], {type:'text/csv;charset=utf-8'}), 'hasil-bangunan.csv');
+    toast('Pustaka Excel tidak termuat — diekspor sebagai CSV (bisa dibuka Excel).', 'ok');
+  }
+});
+
+/* ================= Init ================= */
+$('btnFitB').disabled=true;
+updateChips();
+window.__app={ map, state, detect:detectBuildingsInCanvas, buildKML, parseKMLRings,
+  captureMapCanvas, runDetectionFromMap, optsFromUI, metersPerPixel, ringAreaM2,
+  setBoundaryRings, addResults, makeResult, detectImage:runDetectionFromImage,
+  geoPxToLL, geoLLToPx };
+})();
+
+</script>
+</body>
+</html>

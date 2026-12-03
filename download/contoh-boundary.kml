@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Contoh Boundary - Depok, Sleman DIY</name>
+  <Placemark>
+    <name>Contoh Boundary</name>
+    <Polygon>
+      <tessellate>1</tessellate>
+      <outerBoundaryIs>
+        <LinearRing>
+          <coordinates>110.4053,-7.7721,0 110.4105,-7.7721,0 110.4105,-7.7775,0 110.4053,-7.7775,0 110.4053,-7.7721,0</coordinates>
+        </LinearRing>
+      </outerBoundaryIs>
+    </Polygon>
+  </Placemark>
+</Document>
+</kml>
