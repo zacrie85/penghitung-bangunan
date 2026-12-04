@@ -1,5 +1,5 @@
 ====================================================
- PENGHITUNG BANGUNAN v2.1 - PANDUAN INSTALASI
+ PENGHITUNG BANGUNAN v2.2 - PANDUAN INSTALASI
            WINDOWS 7 / 8 / 10 / 11
 ====================================================
 
@@ -61,7 +61,9 @@ CARA PAKAI SINGKAT
      atau drag-drop ke kanvas.
 3. BATAS AREA (BOUNDARY) - hanya hitung di dalamnya
    - "Impor KML/KMZ": pakai file polygon hasil
-     "Save Place As..." di Google Earth.
+     "Save Place As..." di Google Earth. Batas
+     LANGSUNG TERBACA dan tampil sebagai garis
+     KUNING (pratinjau) di tengah gambar.
    - "Gambar batas": klik titik demi titik di
      gambar, tekan Enter (atau tombol Selesai)
      untuk menutup poligon.
@@ -71,10 +73,16 @@ CARA PAKAI SINGKAT
    - Manual: alat "Pin bangunan", klik tiap atap.
      Klik kanan = hapus pin, Ctrl+Z = batal.
    - Otomatis: panel "Deteksi otomatis" -> pilih
-     mode atap terang/gelap -> "Jalankan deteksi".
-     ANGKA tampil di atas tiap bangunan terdeteksi.
-     Klik kotak hasil yang salah (alat Geser)
-     untuk mengabaikannya.
+     METODE DETEKSI:
+     * "Kotak sederhana" - cepat, kotak tegak.
+     * "AI titik -> bentuk atap (OBIA)" - ala
+       eCognition: titik benih AI di pucuk atap,
+       lalu persegi mengikuti arah/rotasi atap.
+       Ada pengaturan "Jarak antar titik AI".
+     Pilih mode atap terang/gelap -> "Jalankan
+     deteksi". ANGKA tampil di atas tiap bangunan
+     terdeteksi. Klik kotak hasil yang salah
+     (alat Geser) untuk mengabaikannya.
 5. KALIBRASI (opsional, untuk luas m2 & koordinat)
    - Gambar dari Mode Peta: TIDAK perlu (otomatis).
    - Screenshot/foto: "Kalibrasi geo (lat/lon)":

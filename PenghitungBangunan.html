@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);font-size:14.5px}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(13,21,38,.75);position:sticky;top:0;z-index:20}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--bg2)}
 h1{font-size:1.05rem;margin:0}
 .hsub{margin:2px 0 0;font-size:.76rem;color:var(--muted)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -31,8 +31,8 @@ canvas{position:absolute;inset:0;display:block}
 #zoombar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;background:rgba(10,17,30,.85);border:1px solid var(--line);border-radius:10px;padding:6px 8px;z-index:6}
 #zoombar button{width:28px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:.85rem;line-height:1}
 #zlvl{min-width:44px;text-align:center;font-size:.75rem;color:var(--muted)}
-#panel{width:340px;flex:0 0 340px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 100px);overflow:auto;padding-right:2px}
-details{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+#panel{width:340px;flex:0 0 340px;display:flex;flex-direction:column;gap:12px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 2px 10px rgba(0,0,0,.22)}
 summary{cursor:pointer;padding:11px 14px;font-weight:600;font-size:.88rem;list-style:none;display:flex;align-items:center;gap:8px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:.15s}
@@ -76,19 +76,19 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
 #mapSearch{flex:1;min-width:150px;max-width:330px;background:rgba(10,17,30,.92);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font-size:.8rem;font-family:inherit}
 #mapSearch::placeholder{color:var(--muted)}
 #mapSel{max-width:230px;background:rgba(10,17,30,.95);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 8px;font-size:.78rem;display:none;font-family:inherit}
-#mapAttr{position:absolute;right:8px;bottom:8px;z-index:8;display:none;background:rgba(10,17,30,.85);color:#cfe0f5;font-size:.68rem;padding:4px 8px;border-radius:8px;max-width:76%}
+#mapAttr{position:absolute;right:8px;bottom:52px;z-index:8;display:none;background:rgba(10,17,30,.85);color:#cfe0f5;font-size:.68rem;padding:4px 8px;border-radius:8px;max-width:76%}
 #mapAttr a{color:#7dd3fc;text-decoration:none}
 .m-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(94vw,400px);display:flex;flex-direction:column;gap:12px}
 .m-card h3{margin:0;font-size:.98rem}
 .m-card label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
-@media(max-width:920px){main{flex-direction:column}#panel{width:auto;flex:1 1 auto;max-height:none}#stage{height:56vh;min-height:300px}header{padding:10px 12px}}
+@media(max-width:920px){main{flex-direction:column}#panel{width:auto;flex:1 1 auto}#stage{height:56vh;min-height:300px}header{padding:10px 12px}}
 </style>
 </head>
 <body>
 <header>
   <div class="hbrand">
     <h1>🏙️ Penghitung Bangunan</h1>
-    <p class="hsub">Peta OpenStreetMap &amp; satelit · foto udara / Google Earth · batas KML/KMZ &amp; manual · deteksi otomatis bernomor · 100% offline di luar peta</p>
+    <p class="hsub">Peta OpenStreetMap &amp; satelit · foto udara / Google Earth · batas KML/KMZ &amp; manual · deteksi otomatis + AI titik→bentuk atap (OBIA) bernomor · 100% offline di luar peta</p>
   </div>
   <div class="chips">
     <span class="chip">📍 Pin: <b id="statManual">0</b></span>
@@ -131,6 +131,13 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
     <p class="hint">Roda mouse = zoom · tahan <b>Spasi</b> + geser = pindah tampilan · klik kanan = hapus pin / titik batas terakhir · <b>Ctrl+Z</b> = batal · <b>Enter</b> = tutup poligon batas · dengan alat Geser: klik kotak deteksi = abaikan/sertakan</p>
   </section>
   <aside id="panel">
+    <details open><summary>🚀 Cara cepat (3 langkah)</summary><div class="sec help">
+      <ol>
+        <li><b>Masukkan gambar</b> — Mode Peta: cari lokasi → zoom maksimal → <b>📷 Ambil sebagai gambar kerja</b> (geo otomatis); atau <b>📁 Unggah</b> / Ctrl+V screenshot Google Earth.</li>
+        <li><b>Batas area (opsional)</b> — <b>📥 Impor KML/KMZ</b> atau ✍️ gambar poligon; hanya bangunan di dalam batas yang dihitung.</li>
+        <li><b>Hitung &amp; ekspor</b> — pilih Metode deteksi, tekan <b>🔍 Jalankan deteksi</b>; angka muncul di atas tiap bangunan; lalu 📤 Excel / PDF / KMZ.</li>
+      </ol>
+    </div></details>
     <details open><summary>🖼️ Gambar</summary><div class="sec">
       <div class="row"><button class="btn primary" id="btnUpload">📁 Unggah</button><button class="btn" id="btnSample">🧪 Contoh</button><button class="btn danger" id="btnResetAll">🔄 Ulang</button></div>
       <input type="file" id="fileInput" accept="image/*" class="hidden">
@@ -159,8 +166,10 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
       <p class="hint small">Impor KML/KMZ dari "Save Place As" Google Earth (polygon). Setelah impor, lakukan <b>Kalibrasi geo</b> agar batas tampil di atas gambar.</p>
     </div></details>
     <details open><summary>🤖 Deteksi otomatis</summary><div class="sec">
+      <label class="sl"><span>Metode deteksi</span><select id="detMethod"><option value="bbox">Kotak sederhana (cepat)</option><option value="obia">AI titik → bentuk atap (OBIA)</option></select></label>
       <label class="sl"><span>Mode atap</span><select id="detMode"><option value="bright">Atap terang (umum)</option><option value="dark">Atap gelap</option></select></label>
       <label class="sl"><span>Sensitivitas ambang <output id="detSensOut">0</output></span><input type="range" id="detSens" min="-60" max="60" value="0"></label>
+      <label class="sl hidden" id="rowSeedSep"><span>Jarak antar titik AI <output id="detSeedSepOut">40 px</output></span><input type="range" id="detSeedSep" min="15" max="120" value="40"></label>
       <label class="sl"><span>Luas minimum <output id="detMinOut">150 px²</output></span><input type="range" id="detMin" min="10" max="3000" step="10" value="150"></label>
       <label class="sl"><span>Luas maksimum <output id="detMaxOut">8000 px²</output></span><input type="range" id="detMax" min="500" max="50000" step="100" value="8000"></label>
       <div class="row"><button class="btn primary" id="btnDetect">🔍 Jalankan deteksi</button><button class="btn" id="btnDetReset">↩️ Reset abaikan</button></div>
@@ -195,14 +204,14 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
         <li><b>Mode Peta</b> (butuh internet): pilih <b>OSM</b> (jalan &amp; bangunan) atau <b>Satelit</b>, cari lokasi, perbesar ke level maksimal, lalu <b>📷 Ambil sebagai gambar kerja</b> — geo langsung terkalibrasi otomatis.</li>
         <li>Unggah foto udara / screenshot Google Earth (atau <b>Ctrl+V</b>, drag-drop, atau tombol <b>Contoh</b>).</li>
         <li><b>Batas area</b>: impor <b>KML/KMZ</b> (polygon dari Google Earth) atau gambar poligon manual — hanya bangunan di dalam batas yang dihitung.</li>
-        <li>Hitung <b>manual</b> dengan alat Pin (klik tiap atap), atau <b>deteksi otomatis</b> (Atap terang/gelap). Angka tampil di atas tiap bangunan; klik kotak untuk mengabaikan yang salah.</li>
+        <li>Hitung <b>manual</b> dengan alat Pin (klik tiap atap), atau <b>deteksi otomatis</b> (Atap terang/gelap) dengan dua metode: <b>Kotak sederhana</b> atau <b>AI titik → bentuk atap</b> (ala eCognition: titik benih di pucuk atap → persegi mengikuti arah atap). Angka tampil di atas tiap bangunan; klik kotak untuk mengabaikan yang salah.</li>
         <li><b>Kalibrasi geo</b> 2 titik (lat/lon) agar luas m² akurat dan hasil bisa diekspor ke Google Earth.</li>
         <li>Ekspor: <b>Excel</b>, <b>PDF</b>, <b>KML/KMZ</b>, CSV, PNG beranotasi.</li>
       </ol>
       <hr>
       <p class="hint small">Pintasan: Spasi+geser = pindah · +/-/0 = zoom · Ctrl+Z = urungkan · Enter = tutup batas · Esc = batal draft · klik kanan = hapus pin/titik</p>
     </div></details>
-    <p class="hint small center">v2.1 · deteksi, hitung &amp; ekspor 100% offline · mode peta (OSM/satelit) perlu internet · gambar &amp; data tidak dikirim ke internet</p>
+    <p class="hint small center">v2.2 · deteksi kotak sederhana &amp; ekstensi AI titik→bentuk atap · hitung &amp; ekspor 100% offline · mode peta (OSM/satelit) perlu internet · gambar &amp; data tidak dikirim ke internet</p>
   </aside>
 </main>
 <div id="toast" class="hidden"></div>
@@ -411,7 +420,7 @@ function draw() {
   octx.save();
   octx.translate(view.x, view.y); octx.scale(view.z, view.z);
   drawGridLines(tags);
-  drawBoundaryShape();
+  drawBoundaryShape(tags);
   drawDetectionBoxes(tags);
   drawMarkerDots(tags);
   drawMeasureLine(tags);
@@ -458,7 +467,9 @@ function inBoundaryPt(x, y) {
   return false;
 }
 const onlyInside = () => !!(boundary && el('onlyInside').checked);
-const counted = (x, y) => !onlyInside() || inBoundaryPt(x, y);
+const counted = (x, y) => !onlyInside() || (boundary && boundary.preview) || inBoundaryPt(x, y);
+const dCx = d => d.rot ? d.rot.cx : d.x + d.w / 2;
+const dCy = d => d.rot ? d.rot.cy : d.y + d.h / 2;
 
 function mppEff() { return geo ? geo.mpp : (calib ? calib.mpp : null); }
 function pxToLatLon(x, y) { return { lat: geo.my * y + geo.cy, lon: geo.mx * x + geo.cx }; }
@@ -487,12 +498,30 @@ function setGeoFromPoints(A, B, laA, loA, laB, loB) {
 function applyBoundaryPixels() {
   if (!boundary) return;
   if (boundary.source === 'kml') {
-    if (!geo) { boundary.rings = []; boundary.pending = true; }
-    else {
+    if (!geo || !img) {
+      /* belum ada kalibrasi geo → tampilkan PRATINJAU batas (posisi belum akurat) */
+      boundary.pending = true; boundary.preview = true;
+      boundary.rings = img ? previewFitRings(boundary.geoRings, img.width, img.height) : [];
+    } else {
       boundary.rings = boundary.geoRings.map(r => r.map(([lon, lat]) => ({ x: (lon - geo.cx) / geo.mx, y: (lat - geo.cy) / geo.my })));
-      boundary.pending = false;
+      boundary.pending = false; boundary.preview = false;
     }
   }
+}
+
+/* pratinjau: muatkan bbox lat/lon ke tengah gambar (utara di atas). Posisi baru tepat setelah Kalibrasi geo. */
+function previewFitRings(rings, iw, ih) {
+  let lon0 = 1e9, lon1 = -1e9, lat0 = 1e9, lat1 = -1e9;
+  rings.forEach(r => r.forEach(([lo, la]) => {
+    if (lo < lon0) lon0 = lo; if (lo > lon1) lon1 = lo;
+    if (la < lat0) lat0 = la; if (la > lat1) lat1 = la;
+  }));
+  if (!(lon1 > lon0) || !(lat1 > lat0)) return rings.map(r => r.map(() => ({ x: iw / 2, y: ih / 2 })));
+  const kx = Math.cos((lat0 + lat1) / 2 * Math.PI / 180);
+  const bw = (lon1 - lon0) * kx, bh = lat1 - lat0;
+  const s = Math.min(iw * 0.76 / bw, ih * 0.76 / bh);
+  const ox = (iw - bw * s) / 2, oy = (ih - bh * s) / 2;
+  return rings.map(r => r.map(([lo, la]) => ({ x: ox + (lo - lon0) * kx * s, y: oy + (lat1 - la) * s })));
 }
 
 /* batas hasil gambar manual → koordinat geo bila kalibrasi ada (dihitung langsung saat ekspor) */
@@ -520,7 +549,7 @@ function drawGridLines(tags) {
       bins[gx + ',' + gy] = (bins[gx + ',' + gy] || 0) + 1;
     };
     markers.forEach(m => { if (counted(m.x, m.y)) bin(m); });
-    detections.forEach(d => { if (!d.excluded && counted(d.x + d.w / 2, d.y + d.h / 2)) bin({ x: d.x + d.w / 2, y: d.y + d.h / 2 }); });
+    detections.forEach(d => { if (!d.excluded && counted(dCx(d), dCy(d))) bin({ x: dCx(d), y: dCy(d) }); });
     for (const k in bins) {
       const [gx, gy] = k.split(',').map(Number);
       tags.push({ wx: (gx + 0.5) * c, wy: (gy + 0.5) * c, text: String(bins[k]), color: '#60a5fa', active: true });
@@ -528,24 +557,31 @@ function drawGridLines(tags) {
   }
 }
 
-function drawBoundaryShape() {
+function drawBoundaryShape(tags) {
   if (!boundary || !boundary.rings.length) return;
+  const prev = !!boundary.preview;
+  const col = prev ? '#f59e0b' : '#38bdf8';
   for (const r of boundary.rings) {
     if (r.length < 2) continue;
     octx.beginPath();
     octx.moveTo(r[0].x, r[0].y);
     for (let i = 1; i < r.length; i++) octx.lineTo(r[i].x, r[i].y);
     octx.closePath();
-    octx.fillStyle = 'rgba(56,189,248,.10)'; octx.fill();
+    octx.fillStyle = prev ? 'rgba(245,158,11,.08)' : 'rgba(56,189,248,.10)'; octx.fill();
     octx.setLineDash([8 / view.z, 6 / view.z]);
-    octx.lineWidth = 2.5 / view.z; octx.strokeStyle = '#38bdf8'; octx.stroke();
+    octx.lineWidth = 2.5 / view.z; octx.strokeStyle = col; octx.stroke();
     octx.setLineDash([]);
     const rad = 3.5 / Math.sqrt(view.z);
     for (const p of r) {
       octx.beginPath(); octx.arc(p.x, p.y, rad, 0, 7);
-      octx.fillStyle = '#38bdf8'; octx.fill();
+      octx.fillStyle = col; octx.fill();
       octx.lineWidth = 1 / view.z; octx.strokeStyle = '#0b1220'; octx.stroke();
     }
+  }
+  if (prev) {
+    let x0 = 1e9, y0 = 1e9;
+    boundary.rings.forEach(r => r.forEach(p => { if (p.x < x0) x0 = p.x; if (p.y < y0) y0 = p.y; }));
+    tags.push({ wx: x0, wy: y0 - 14 / view.z, text: 'Pratinjau batas — lakukan Kalibrasi geo agar posisinya tepat', color: '#f59e0b', active: true });
   }
 }
 
@@ -573,14 +609,35 @@ function drawDetectionBoxes(tags) {
   if (!showDet) return;
   for (const d of detections) {
     if (d.excluded) continue;
-    const active = counted(d.x + d.w / 2, d.y + d.h / 2);
+    const active = counted(dCx(d), dCy(d));
     const col = active ? '#f59e0b' : '#64748b';
     octx.lineWidth = 1.6 / view.z;
-    octx.strokeStyle = col;
-    octx.strokeRect(d.x, d.y, d.w, d.h);
-    octx.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
-    octx.fillRect(d.x, d.y, d.w, d.h);
-    tags.push({ wx: d.x + d.w / 2, wy: d.y - 9 / view.z, text: String(d.no), color: col, active });
+    if (d.rot) {
+      const r = d.rot, ca = Math.cos(r.ang), sa = Math.sin(r.ang), hw = r.w / 2, hh = r.h / 2;
+      octx.beginPath();
+      [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([su, sv], i) => {
+        const px = r.cx + ca * su - sa * sv, py = r.cy + sa * su + ca * sv;
+        if (i) octx.lineTo(px, py); else octx.moveTo(px, py);
+      });
+      octx.closePath();
+      octx.strokeStyle = col; octx.stroke();
+      octx.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
+      octx.fill();
+      octx.beginPath(); octx.arc(d.sx, d.sy, 2.8 / Math.sqrt(view.z), 0, 7);
+      octx.fillStyle = col; octx.fill();
+      let ty = 1e9, tx = r.cx;
+      for (const [su, sv] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+        const py = r.cy + sa * su + ca * sv;
+        if (py < ty) { ty = py; tx = r.cx + ca * su - sa * sv; }
+      }
+      tags.push({ wx: tx, wy: ty - 9 / view.z, text: String(d.no), color: col, active });
+    } else {
+      octx.strokeStyle = col;
+      octx.strokeRect(d.x, d.y, d.w, d.h);
+      octx.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
+      octx.fillRect(d.x, d.y, d.w, d.h);
+      tags.push({ wx: d.x + d.w / 2, wy: d.y - 9 / view.z, text: String(d.no), color: col, active });
+    }
   }
 }
 
@@ -621,8 +678,8 @@ function totalArea() {
   const mpp = mppEff(); if (!mpp) return 0;
   let s = 0;
   for (const d of detections) {
-    if (d.excluded || !counted(d.x + d.w / 2, d.y + d.h / 2)) continue;
-    s += d.w * d.h * mpp * mpp;
+    if (d.excluded || !counted(dCx(d), dCy(d))) continue;
+    s += (d.rot ? d.rot.w * d.rot.h : d.w * d.h) * mpp * mpp;
   }
   return s;
 }
@@ -631,17 +688,17 @@ function updateStats() {
   const mAll = markers.length;
   const mIn = markers.filter(m => counted(m.x, m.y)).length;
   const dAct = detections.filter(d => !d.excluded);
-  const dIn = dAct.filter(d => counted(d.x + d.w / 2, d.y + d.h / 2)).length;
+  const dIn = dAct.filter(d => counted(dCx(d), dCy(d))).length;
   const mpp = mppEff();
   el('statManual').textContent = mAll ? (onlyInside() ? mIn + '/' + mAll : mAll) : 0;
   el('statAuto').textContent = showDet ? dAct.length : 0;
-  el('statIn').textContent = boundary ? (mIn + dIn) : '—';
+  el('statIn').textContent = (boundary && !boundary.preview) ? (mIn + dIn) : '—';
   el('statScale').textContent = mpp ? fmtN(mpp, 2) + ' m/px' : '—';
   if (!detections.length) el('detInfo').textContent = 'Belum ada deteksi. Jalankan deteksi; klik kotak hasil untuk mengabaikan/menyertakan kembali.';
   else {
     const exc = detections.length - dAct.length;
     el('detInfo').textContent = 'Ditampilkan: ' + dAct.length + (exc ? ' · diabaikan: ' + exc : '') +
-      (boundary ? ' · di dalam batas: ' + dIn : '') + (mpp ? ' · total luas (dlm batas): ' + fmtN(totalArea(), 0) + ' m²' : '');
+      (boundary && !boundary.preview ? ' · di dalam batas: ' + dIn : '') + (mpp ? ' · total luas (dlm batas): ' + fmtN(totalArea(), 0) + ' m²' : '');
   }
   updateBndInfo();
 }
@@ -651,7 +708,7 @@ function updateBndInfo() {
   if (!boundary) { b.textContent = 'Batas belum dibuat. Tanpa batas, semua bangunan dihitung.'; return; }
   const pts = boundary.rings.reduce((s, r) => s + r.length, 0);
   if (boundary.pending) {
-    b.textContent = 'Batas KML/KMZ dimuat (' + boundary.rings.length + ' poligon, ' + pts + ' titik). Lakukan "Kalibrasi geo (lat/lon)" agar batas tampil di gambar.';
+    b.textContent = 'Batas KML/KMZ TERBACA: ' + boundary.rings.length + ' poligon, ' + pts + ' titik. Garis kuning di gambar = pratinjau (posisi belum akurat). Lakukan "🌍 Kalibrasi geo (lat/lon)" agar batas diproyeksikan tepat & penghitungan dalam batas aktif.';
     return;
   }
   b.textContent = 'Batas aktif: ' + boundary.rings.length + ' poligon · ' + pts + ' titik · sumber: ' +
@@ -720,7 +777,14 @@ function finishBoundary() {
 function toggleDet(w) {
   for (let i = detections.length - 1; i >= 0; i--) {
     const d = detections[i];
-    if (w.x >= d.x && w.x <= d.x + d.w && w.y >= d.y && w.y <= d.y + d.h) {
+    let hit;
+    if (d.rot) {
+      const r = d.rot, ca = Math.cos(r.ang), sa = Math.sin(r.ang);
+      const dx = w.x - r.cx, dy = w.y - r.cy;
+      const u = ca * dx + sa * dy, v = -sa * dx + ca * dy;
+      hit = Math.abs(u) <= r.w / 2 + 2 && Math.abs(v) <= r.h / 2 + 2;
+    } else hit = w.x >= d.x && w.x <= d.x + d.w && w.y >= d.y && w.y <= d.y + d.h;
+    if (hit) {
       d.excluded = !d.excluded;
       draw();
       return;
@@ -733,6 +797,8 @@ stage.addEventListener('contextmenu', e => e.preventDefault());
 
 stage.addEventListener('pointerdown', e => {
   touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  /* tombol overlay (peta/zoom) harus menerima klik sendiri — jangan tangkap pointer */
+  if (e.target && e.target.closest && e.target.closest('#mapBar, #zoombar')) return;
   if (mode === 'map') { mapDown(e); return; }
   if (touchPts.size === 2) {
     const [a, b] = [...touchPts.values()];
@@ -1020,6 +1086,134 @@ function components(m, w, h) {
   return out;
 }
 
+/* ================= EKSTENSI AI — OBIA (ala eCognition) =================
+   1) distance transform → titik benih = puncak lokal (prinsip deteksi pucuk sawit)
+   2) region growing homogen dari tiap benih → satu segmen per atap
+   3) PCA (arah utama piksel segmen) → persegi mengikuti orientasi atap; nomor di atasnya */
+function distTransform(m, w, h) {
+  const d = new Float32Array(m.length);
+  for (let i = 0; i < m.length; i++) d[i] = m[i] ? 1e9 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!d[i]) continue;
+    let v = d[i];
+    if (x > 0 && d[i - 1] + 1 < v) v = d[i - 1] + 1;
+    if (y > 0) {
+      if (d[i - w] + 1 < v) v = d[i - w] + 1;
+      if (x > 0 && d[i - w - 1] + 1.4142 < v) v = d[i - w - 1] + 1.4142;
+      if (x < w - 1 && d[i - w + 1] + 1.4142 < v) v = d[i - w + 1] + 1.4142;
+    }
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x;
+    if (!d[i]) continue;
+    let v = d[i];
+    if (x < w - 1 && d[i + 1] + 1 < v) v = d[i + 1] + 1;
+    if (y < h - 1) {
+      if (d[i + w] + 1 < v) v = d[i + w] + 1;
+      if (x < w - 1 && d[i + w + 1] + 1.4142 < v) v = d[i + w + 1] + 1.4142;
+      if (x > 0 && d[i + w - 1] + 1.4142 < v) v = d[i + w - 1] + 1.4142;
+    }
+    d[i] = v;
+  }
+  return d;
+}
+
+function seedPoints(d, m, w, h, sep) {
+  const cand = [];
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x;
+    if (!m[i] || d[i] < 1.5) continue;
+    let peak = true;
+    for (let dy = -2; dy <= 2 && peak; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy) continue;
+      if (d[(y + dy) * w + (x + dx)] > d[i] + 1e-6) { peak = false; break; }
+    }
+    if (peak) cand.push({ i, x, y, d: d[i] });
+  }
+  cand.sort((a, b) => b.d - a.d);
+  const out = [], s2 = sep * sep;
+  for (const c of cand) {
+    let ok = true;
+    for (const s of out) { const dx = c.x - s.x, dy = c.y - s.y; if (dx * dx + dy * dy < s2) { ok = false; break; } }
+    if (ok) out.push(c);
+    if (out.length >= 4000) break;
+  }
+  return out;
+}
+
+function growSegments(seeds, m, gray, w, h, tol) {
+  const claim = new Int32Array(w * h).fill(-1);
+  const stack = new Int32Array(w * h);
+  const segs = [];
+  for (let si = 0; si < seeds.length; si++) {
+    const s = seeds[si];
+    if (claim[s.i] >= 0) continue;
+    const g0 = gray[s.i];
+    let sp = 0, np = 0;
+    stack[sp++] = s.i; claim[s.i] = si;
+    const pix = [];
+    while (sp > np) {
+      const q = stack[np++];
+      pix.push(q);
+      const x = q % w, y = (q / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (!m[j] || claim[j] >= 0) continue;
+        if (Math.abs(gray[j] - g0) <= tol) { claim[j] = si; stack[sp++] = j; }
+      }
+    }
+    segs.push({ seed: s, pix });
+  }
+  return segs;
+}
+
+function fitObiaRects(segs, minA, maxA, inv, w) {
+  const out = [];
+  for (const sg of segs) {
+    const px = sg.pix, npx = px.length;
+    if (npx < minA || npx > maxA) continue;
+    let mx = 0, my = 0;
+    for (let k = 0; k < npx; k++) { mx += px[k] % w; my += (px[k] / w) | 0; }
+    mx /= npx; my /= npx;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (let k = 0; k < npx; k++) {
+      const dx = (px[k] % w) - mx, dy = ((px[k] / w) | 0) - my;
+      sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+    }
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    let minu = 1e9, maxu = -1e9, minv = 1e9, maxv = -1e9;
+    for (let k = 0; k < npx; k++) {
+      const dx = (px[k] % w) - mx, dy = ((px[k] / w) | 0) - my;
+      const u = ca * dx + sa * dy, v = -sa * dx + ca * dy;
+      if (u < minu) minu = u; if (u > maxu) maxu = u;
+      if (v < minv) minv = v; if (v > maxv) maxv = v;
+    }
+    const rw = maxu - minu + 1, rh = maxv - minv + 1;
+    if (rw <= 1 || rh <= 1 || rw / rh > 6.5 || rh / rw > 6.5) continue;
+    const uc = (minu + maxu) / 2, vc = (minv + maxv) / 2;
+    const rcx = mx + ca * uc - sa * vc, rcy = my + sa * uc + ca * vc;
+    const hw = rw / 2, hh = rh / 2;
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+    for (const [su, sv] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+      const x = rcx + ca * su - sa * sv, y = rcy + sa * su + ca * sv;
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+      if (y < by0) by0 = y; if (y > by1) by1 = y;
+    }
+    out.push({
+      x: bx0 * inv, y: by0 * inv, w: (bx1 - bx0) * inv, h: (by1 - by0) * inv,
+      rot: { cx: rcx * inv, cy: rcy * inv, w: rw * inv, h: rh * inv, ang },
+      sx: sg.seed.x * inv, sy: sg.seed.y * inv, excluded: false
+    });
+  }
+  return out;
+}
+
 function runDetect() {
   if (!img) return toast('Muat gambar terlebih dahulu');
   const t0 = performance.now();
@@ -1045,26 +1239,37 @@ function runDetect() {
   const mask = new Uint8Array(n);
   for (let i = 0; i < n; i++) mask[i] = mode === 'bright' ? (gray[i] > T ? 1 : 0) : (gray[i] < T ? 1 : 0);
   const closed = erode(dilate(mask, w, h), w, h);
-  const comps = components(closed, w, h);
   const minA = +el('detMin').value, maxA = +el('detMax').value;
   const inv = 1 / sc;
-  const out = [];
-  for (const comp of comps) {
-    if (comp.area < minA || comp.area > maxA) continue;
-    const bw = (comp.maxx - comp.minx + 1) * inv, bh = (comp.maxy - comp.miny + 1) * inv;
-    if (bw <= 1 || bh <= 1) continue;
-    const ar = bw / bh;
-    if (ar > 4.5 || ar < 1 / 4.5) continue;
-    const fill = comp.area / ((comp.maxx - comp.minx + 1) * (comp.maxy - comp.miny + 1));
-    if (fill < 0.42) continue;
-    out.push({ x: comp.minx * inv, y: comp.miny * inv, w: bw, h: bh, excluded: false });
+  const isAI = el('detMethod').value === 'obia';
+  let out = [], nSeed = 0;
+  if (isAI) {
+    /* Ekstensi AI: benih di pucuk atap → segmen homogen → persegi mengikuti arah atap */
+    const dts = distTransform(closed, w, h);
+    const seeds = seedPoints(dts, closed, w, h, +el('detSeedSep').value);
+    nSeed = seeds.length;
+    const segs = growSegments(seeds, closed, gray, w, h, 30);
+    out = fitObiaRects(segs, minA, maxA, inv, w);
+  } else {
+    const comps = components(closed, w, h);
+    for (const comp of comps) {
+      if (comp.area < minA || comp.area > maxA) continue;
+      const bw = (comp.maxx - comp.minx + 1) * inv, bh = (comp.maxy - comp.miny + 1) * inv;
+      if (bw <= 1 || bh <= 1) continue;
+      const ar = bw / bh;
+      if (ar > 4.5 || ar < 1 / 4.5) continue;
+      const fill = comp.area / ((comp.maxx - comp.minx + 1) * (comp.maxy - comp.miny + 1));
+      if (fill < 0.42) continue;
+      out.push({ x: comp.minx * inv, y: comp.miny * inv, w: bw, h: bh, excluded: false });
+    }
   }
-  out.sort((a, b) => (a.y - b.y) || (a.x - b.x));
+  out.sort((a, b) => ((a.rot ? a.rot.cy : a.y) - (b.rot ? b.rot.cy : b.y)) || ((a.rot ? a.rot.cx : a.x) - (b.rot ? b.rot.cx : b.x)));
   out.forEach((d, i) => { d.no = i + 1; });
   detections = out;
   draw();
-  toast('Deteksi selesai: ' + out.length + ' kandidat (' + Math.round(performance.now() - t0) + ' ms)' +
-    (boundary ? ' · dalam batas: ' + detections.filter(d => counted(d.x + d.w / 2, d.y + d.h / 2)).length : ''));
+  toast('Deteksi selesai (' + (isAI ? 'AI titik→bentuk atap' + (nSeed ? ' · ' + nSeed + ' titik benih' : '') : 'kotak sederhana') + '): ' +
+    out.length + (isAI ? ' bangunan' : ' kandidat') + ' (' + Math.round(performance.now() - t0) + ' ms)' +
+    (boundary && !boundary.preview ? ' · dalam batas: ' + detections.filter(d => counted(dCx(d), dCy(d))).length : ''));
 }
 /* ================= DATA BERSAMA UNTUK EKSPOR ================= */
 function rowsData() {
@@ -1075,7 +1280,7 @@ function rowsData() {
     rows.push({
       no: i + 1, sumber: 'Manual', kategori: m.cat,
       x: Math.round(m.x), y: Math.round(m.y),
-      inside: inBoundaryPt(m.x, m.y),
+      inside: counted(m.x, m.y),
       luas: null, lat: ll ? ll.lat : null, lon: ll ? ll.lon : null
     });
   });
@@ -1083,13 +1288,13 @@ function rowsData() {
   for (const d of detections) {
     if (d.excluded) continue;
     dn++;
-    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    const cx = dCx(d), cy = dCy(d);
     const ll = geo ? pxToLatLon(cx, cy) : null;
     rows.push({
-      no: dn, sumber: 'Deteksi otomatis', kategori: 'Otomatis',
+      no: dn, sumber: d.rot ? 'Deteksi AI (titik→bentuk)' : 'Deteksi otomatis', kategori: 'Otomatis',
       x: Math.round(d.x), y: Math.round(d.y),
-      inside: inBoundaryPt(cx, cy),
-      luas: mpp ? d.w * d.h * mpp * mpp : null, lat: ll ? ll.lat : null, lon: ll ? ll.lon : null
+      inside: counted(cx, cy),
+      luas: mpp ? (d.rot ? d.rot.w * d.rot.h : d.w * d.h) * mpp * mpp : null, lat: ll ? ll.lat : null, lon: ll ? ll.lon : null
     });
   }
   return rows;
@@ -1101,7 +1306,7 @@ function countSummary() {
     mAll: markers.length,
     mIn: markers.filter(m => counted(m.x, m.y)).length,
     dAll: dAct.length,
-    dIn: dAct.filter(d => counted(d.x + d.w / 2, d.y + d.h / 2)).length,
+    dIn: dAct.filter(d => counted(dCx(d), dCy(d))).length,
     excluded: detections.length - dAct.length
   };
 }
@@ -1138,13 +1343,32 @@ function annotatedCanvas(maxW) {
   if (showDet) {
     for (const d of detections) {
       if (d.excluded) continue;
-      const active = counted(d.x + d.w / 2, d.y + d.h / 2);
+      const active = counted(dCx(d), dCy(d));
       const col = active ? '#f59e0b' : '#64748b';
       g.lineWidth = 2; g.strokeStyle = col;
-      g.strokeRect(d.x, d.y, d.w, d.h);
-      g.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
-      g.fillRect(d.x, d.y, d.w, d.h);
-      tag(d.x + d.w / 2, d.y - 11, String(d.no), col, active);
+      if (d.rot) {
+        const r = d.rot, ca = Math.cos(r.ang), sa = Math.sin(r.ang), hw = r.w / 2, hh = r.h / 2;
+        g.beginPath();
+        [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([su, sv], i) => {
+          const px = r.cx + ca * su - sa * sv, py = r.cy + sa * su + ca * sv;
+          if (i) g.lineTo(px, py); else g.moveTo(px, py);
+        });
+        g.closePath(); g.stroke();
+        g.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
+        g.fill();
+        g.beginPath(); g.arc(d.sx, d.sy, 3, 0, 7); g.fillStyle = col; g.fill();
+        let ty = 1e9, tx = r.cx;
+        for (const [su, sv] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+          const py = r.cy + sa * su + ca * sv;
+          if (py < ty) { ty = py; tx = r.cx + ca * su - sa * sv; }
+        }
+        tag(tx, ty - 11, String(d.no), col, active);
+      } else {
+        g.strokeRect(d.x, d.y, d.w, d.h);
+        g.fillStyle = active ? 'rgba(245,158,11,.10)' : 'rgba(100,116,139,.08)';
+        g.fillRect(d.x, d.y, d.w, d.h);
+        tag(d.x + d.w / 2, d.y - 11, String(d.no), col, active);
+      }
     }
   }
   markers.forEach((m, i) => {
@@ -1297,7 +1521,7 @@ function buildPDF() {
   fillCol('0.043 0.216 0.278');
   txt(M, Y(30), 17, 'F2', 'LAPORAN PENGHITUNGAN BANGUNAN');
   fillCol('0.35 0.42 0.5');
-  txt(M, Y(60), 9, 'F1', 'Analisis foto udara / Google Earth - aplikasi Penghitung Bangunan v2.0');
+  txt(M, Y(60), 9, 'F1', 'Analisis foto udara / Google Earth - aplikasi Penghitung Bangunan v2.2');
   let y = 92;
   const kv = (k, v) => {
     fillCol('0.3 0.36 0.45');
@@ -1469,7 +1693,7 @@ function buildKML(withOverlay) {
     const ll = pxToLatLon(m.x, m.y);
     const st = m.cat === 'Gedung' ? 'sGedung' : (m.cat === 'Lainnya' ? 'sLainnya' : 'sRumah');
     L.push('<Placemark><name>Pin ' + (i + 1) + ' (' + xesc(m.cat) + ')</name><styleUrl>#' + st + '</styleUrl>');
-    L.push('<description>Kategori: ' + xesc(m.cat) + ' | Dalam batas: ' + (inBoundaryPt(m.x, m.y) ? 'Ya' : 'Tidak') + '</description>');
+    L.push('<description>Kategori: ' + xesc(m.cat) + ' | Dalam batas: ' + (counted(m.x, m.y) ? 'Ya' : 'Tidak') + '</description>');
     L.push('<Point><coordinates>' + ll.lon.toFixed(7) + ',' + ll.lat.toFixed(7) + ',0</coordinates></Point></Placemark>');
   });
   let dn = 0;
@@ -1477,11 +1701,11 @@ function buildKML(withOverlay) {
   for (const d of detections) {
     if (d.excluded) continue;
     dn++;
-    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    const cx = dCx(d), cy = dCy(d);
     const ll = pxToLatLon(cx, cy);
     L.push('<Placemark><name>Bangunan ' + dn + ' (deteksi)</name><styleUrl>#sDet</styleUrl>');
-    L.push('<description>Sumber: deteksi otomatis | Dalam batas: ' + (inBoundaryPt(cx, cy) ? 'Ya' : 'Tidak') +
-      ' | Luas: ' + (d.w * d.h * mpp * mpp).toFixed(1) + ' m2 | Posisi px: ' + Math.round(d.x) + ',' + Math.round(d.y) + '</description>');
+    L.push('<description>Sumber: ' + (d.rot ? 'deteksi AI titik→bentuk' : 'deteksi otomatis') + ' | Dalam batas: ' + (counted(cx, cy) ? 'Ya' : 'Tidak') +
+      ' | Luas: ' + ((d.rot ? d.rot.w * d.rot.h : d.w * d.h) * mpp * mpp).toFixed(1) + ' m2 | Posisi px: ' + Math.round(cx) + ',' + Math.round(cy) + '</description>');
     L.push('<Point><coordinates>' + ll.lon.toFixed(7) + ',' + ll.lat.toFixed(7) + ',0</coordinates></Point></Placemark>');
   }
   L.push('</Document></kml>');
@@ -1509,14 +1733,117 @@ function buildKMZ() {
 }
 
 /* ================= IMPOR KML / KMZ ================= */
+/* Pembaca DEFLATE mandiri — agar KMZ tetap terbaca di browser lama tanpa DecompressionStream */
+function inflateRaw(src) {
+  const err = m => { throw new Error(m); };
+  let pos = 0, bitBuf = 0, bitCnt = 0;
+  function bits(n) {
+    while (bitCnt < n) {
+      if (pos >= src.length) err('Data terpotong');
+      bitBuf |= src[pos++] << bitCnt;
+      bitCnt += 8;
+    }
+    const v = bitBuf & ((1 << n) - 1);
+    bitBuf >>>= n; bitCnt -= n;
+    return v;
+  }
+  function buildTree(lengths) {
+    const cnt = new Uint16Array(16);
+    for (let i = 0; i < lengths.length; i++) cnt[lengths[i]]++;
+    cnt[0] = 0;
+    const offs = new Uint16Array(16);
+    for (let i = 1; i < 15; i++) offs[i + 1] = offs[i] + cnt[i];
+    const sym = new Uint16Array(lengths.length);
+    for (let i = 0; i < lengths.length; i++) if (lengths[i]) sym[offs[lengths[i]]++] = i;
+    return { cnt, sym };
+  }
+  function decode(tab) {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len <= 15; len++) {
+      code |= bits(1);
+      const c = tab.cnt[len];
+      if (code - first < c) return tab.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    err('Kode Huffman tidak valid');
+  }
+  const LENS = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const LEXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DISTS = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const DEXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const CLORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  let out = new Uint8Array(Math.max(1024, src.length * 4)), outLen = 0;
+  const grow = need => {
+    if (outLen + need <= out.length) return;
+    let cap = out.length * 2;
+    while (outLen + need > cap) cap *= 2;
+    const n2 = new Uint8Array(cap); n2.set(out); out = n2;
+  };
+  const put = b => { grow(1); out[outLen++] = b; };
+  const fixedLit = buildTree((() => { const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); return l; })());
+  const fixedDist = buildTree(new Uint8Array(32).fill(5));
+  for (;;) {
+    const last = bits(1), type = bits(2);
+    if (type === 0) {
+      bitBuf = 0; bitCnt = 0;
+      if (pos + 4 > src.length) err('Blok stored terpotong');
+      const len = src[pos] | (src[pos + 1] << 8), nlen = src[pos + 2] | (src[pos + 3] << 8);
+      pos += 4;
+      if ((len ^ 0xFFFF) !== nlen) err('Blok stored rusak');
+      if (pos + len > src.length) err('Blok stored terpotong');
+      grow(len);
+      out.set(src.subarray(pos, pos + len), outLen);
+      outLen += len; pos += len;
+    } else if (type === 1 || type === 2) {
+      let litTab, distTab;
+      if (type === 1) { litTab = fixedLit; distTab = fixedDist; }
+      else {
+        const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        const cl = new Uint8Array(19);
+        for (let i = 0; i < hclen; i++) cl[CLORDER[i]] = bits(3);
+        const clTab = buildTree(cl);
+        const lens = new Uint8Array(hlit + hdist);
+        for (let i = 0; i < lens.length;) {
+          const s = decode(clTab);
+          if (s < 16) lens[i++] = s;
+          else if (s === 16) { if (!i) err('Kode 16 tanpa pendahulu'); let r = bits(2) + 3, pv = lens[i - 1]; while (r--) lens[i++] = pv; }
+          else if (s === 17) { let r = bits(3) + 3; while (r--) lens[i++] = 0; }
+          else { let r = bits(7) + 11; while (r--) lens[i++] = 0; }
+        }
+        litTab = buildTree(lens.subarray(0, hlit));
+        distTab = buildTree(lens.subarray(hlit, hlit + hdist));
+      }
+      for (;;) {
+        const s = decode(litTab);
+        if (s < 256) put(s);
+        else if (s === 256) break;
+        else {
+          const li = s - 257;
+          if (li >= LENS.length) err('Kode panjang salah');
+          const l = LENS[li] + (LEXT[li] ? bits(LEXT[li]) : 0);
+          const ds = decode(distTab);
+          if (ds >= DISTS.length) err('Kode jarak salah');
+          const dd = DISTS[ds] + (DEXT[ds] ? bits(DEXT[ds]) : 0);
+          if (dd > outLen) err('Jarak LZ77 melebihi keluaran');
+          grow(l);
+          for (let k = 0; k < l; k++) { out[outLen] = out[outLen - dd]; outLen++; }
+        }
+      }
+    } else err('Blok DEFLATE tidak dikenal');
+    if (last) break;
+  }
+  return out.subarray(0, outLen);
+}
+
 async function extractKmlFromZip(u8) {
   let i = u8.length - 22;
   for (; i >= 0; i--) {
     if (u8[i] === 0x50 && u8[i + 1] === 0x4B && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) break;
   }
-  if (i < 0) throw new Error('Bukan file ZIP yang valid');
+  if (i < 0) throw new Error('Bukan file ZIP yang valid (EOCD tidak ditemukan)');
   const n = u8[i + 10] | (u8[i + 11] << 8);
-  let cdOff = (u8[i + 16] | (u8[i + 17] << 8) | (u8[i + 18] << 16) | (u8[i + 19] << 24)) >>> 0;
+  const cdOff = (u8[i + 16] | (u8[i + 17] << 8) | (u8[i + 18] << 16) | (u8[i + 19] << 24)) >>> 0;
+  const entries = [];
   let p = cdOff;
   for (let k = 0; k < n; k++) {
     if (!(u8[p] === 0x50 && u8[p + 1] === 0x4B && u8[p + 2] === 0x01 && u8[p + 3] === 0x02)) break;
@@ -1527,27 +1854,51 @@ async function extractKmlFromZip(u8) {
     const commentlen = u8[p + 32] | (u8[p + 33] << 8);
     const lho = (u8[p + 42] | (u8[p + 43] << 8) | (u8[p + 44] << 16) | (u8[p + 45] << 24)) >>> 0;
     const name = new TextDecoder('latin1').decode(u8.subarray(p + 46, p + 46 + namelen));
-    if (/\.kml$/i.test(name)) {
-      const nameLenL = u8[lho + 26] | (u8[lho + 27] << 8);
-      const extraLenL = u8[lho + 28] | (u8[lho + 29] << 8);
-      const off = lho + 30 + nameLenL + extraLenL;
-      const raw = u8.subarray(off, off + csize);
-      if (method === 0) return new TextDecoder().decode(raw);
-      if (method === 8 && 'DecompressionStream' in window) {
-        const ds = new DecompressionStream('deflate-raw');
-        const buf = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();
-        return new TextDecoder().decode(buf);
-      }
-      throw new Error('KMZ terkompresi namun browser tidak mendukung DecompressionStream. Gunakan Edge/Chrome terbaru.');
-    }
+    entries.push({ name, method, csize, lho });
     p += 46 + namelen + extralen + commentlen;
+  }
+  if (!entries.length) throw new Error('Struktur ZIP tidak terbaca');
+  const kmlEntry = entries.find(e => /\.kml$/i.test(e.name)) || entries.find(e => /\.(kml|xml)$/i.test(e.name));
+  if (kmlEntry) return await unzipEntry(u8, kmlEntry);
+  /* fallback: periksa isi entri satu per satu, ambil yang mirip KML */
+  for (const e of entries) {
+    if (!e.csize) continue;
+    try {
+      const t = await unzipEntry(u8, e);
+      if (/<kml[\s>]/i.test(t) || /<Document[\s>]/i.test(t)) return t;
+    } catch (err2) { /* lanjut entri berikutnya */ }
   }
   throw new Error('Tidak ada file .kml di dalam KMZ');
 }
 
+async function unzipEntry(u8, e) {
+  const nameLenL = u8[e.lho + 26] | (u8[e.lho + 27] << 8);
+  const extraLenL = u8[e.lho + 28] | (u8[e.lho + 29] << 8);
+  const off = e.lho + 30 + nameLenL + extraLenL;
+  let csize = e.csize;
+  if (!csize || csize === 0xFFFFFFFF || off + csize > u8.length) csize = Math.max(0, u8.length - off);
+  const raw = u8.subarray(off, off + csize);
+  if (e.method === 0) return new TextDecoder().decode(raw);
+  if (e.method === 8) {
+    if ('DecompressionStream' in window) {
+      try {
+        const ds = new DecompressionStream('deflate-raw');
+        const buf = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();
+        return new TextDecoder().decode(buf);
+      } catch (err) { /* jatuh ke pembaca mandiri */ }
+    }
+    return new TextDecoder().decode(inflateRaw(raw));
+  }
+  throw new Error('Metode kompresi ZIP ' + e.method + ' tidak didukung');
+}
+
 function parseKMLText(text, label) {
   const doc = new DOMParser().parseFromString(text, 'text/xml');
-  if (doc.getElementsByTagName('parsererror').length) { toast('KML tidak valid / tidak bisa dibaca'); return; }
+  if (doc.getElementsByTagName('parsererror').length) {
+    toast('KML tidak valid / tidak bisa dibaca');
+    el('bndInfo').textContent = 'GAGAL: ' + label + ' tidak valid / tidak bisa dibaca. Coba buka file di Google Earth untuk memastikan tidak rusak.';
+    return;
+  }
   const rings = [];
   const parseCoords = t => {
     const out = [];
@@ -1576,13 +1927,17 @@ function parseKMLText(text, label) {
       if (pts.length >= 3) rings.push(pts);
     }
   }
-  if (!rings.length) { toast('Tidak ada Polygon/LineString di file KML tersebut'); return; }
-  boundary = { rings: [], geoRings: rings, source: 'kml', pending: !geo };
-  if (geo) applyBoundaryPixels();
+  if (!rings.length) {
+    toast('Tidak ada Polygon/LineString di file KML tersebut');
+    el('bndInfo').textContent = 'GAGAL: tidak ada Polygon/LineString di file ' + label + ' tersebut. Pastikan batas dibuat sebagai poligon (Add Polygon → Save Place As) di Google Earth.';
+    return;
+  }
+  boundary = { rings: [], geoRings: rings, source: 'kml', pending: !geo, preview: !geo };
+  applyBoundaryPixels();
   updateBndInfo();
   draw();
-  toast(label + ' dimuat: ' + rings.length + ' poligon, ' + rings.reduce((a, r) => a + r.length, 0) + ' titik' +
-    (geo ? '' : ' — lakukan Kalibrasi geo untuk menampilkannya'));
+  toast(label + ' terbaca: ' + rings.length + ' poligon, ' + rings.reduce((a, r) => a + r.length, 0) + ' titik' +
+    (geo ? '' : ' — pratinjau ditampilkan (kuning); lakukan Kalibrasi geo agar posisinya tepat'));
 }
 
 function readBoundaryFile(f) {
@@ -1592,7 +1947,10 @@ function readBoundaryFile(f) {
       try {
         const kml = await extractKmlFromZip(new Uint8Array(r.result));
         parseKMLText(kml, 'KMZ');
-      } catch (e) { toast('Gagal membaca KMZ: ' + e.message); }
+      } catch (e) {
+        toast('Gagal membaca KMZ: ' + e.message);
+        el('bndInfo').textContent = 'GAGAL membaca KMZ: ' + e.message + ' — solusi: ekspor ulang dari Google Earth (File → Save → Save Place As → KMZ), atau simpan sebagai KML lalu impor lagi.';
+      }
     };
     r.readAsArrayBuffer(f);
   } else {
@@ -1929,6 +2287,10 @@ el('detShow').addEventListener('change', e => { showDet = e.target.checked; draw
 el('detSens').addEventListener('input', e => { el('detSensOut').textContent = e.target.value; });
 el('detMin').addEventListener('input', e => { el('detMinOut').textContent = e.target.value + ' px²'; });
 el('detMax').addEventListener('input', e => { el('detMaxOut').textContent = e.target.value + ' px²'; });
+el('detMethod').addEventListener('change', syncDetUI);
+el('detSeedSep').addEventListener('input', e => { el('detSeedSepOut').textContent = e.target.value + ' px'; });
+function syncDetUI() { el('rowSeedSep').classList.toggle('hidden', el('detMethod').value !== 'obia'); }
+syncDetUI();
 
 /* kisi */
 el('gridChk').addEventListener('change', e => { grid.on = e.target.checked; draw(); });
@@ -2057,7 +2419,7 @@ draw();
 
 /* hook pengujian (tidak mengganggu pengguna) */
 window.APP = {
-  version: '2.1',
+  version: '2.2',
   loadSample: makeSample,
   runDetect,
   setMode,
@@ -2087,12 +2449,17 @@ window.APP = {
       inside: dAct.filter(d => counted(d.x + d.w / 2, d.y + d.h / 2)).length + markers.filter(m => counted(m.x, m.y)).length,
       boundaryRings: boundary ? boundary.rings.length : 0,
       boundaryPending: boundary ? !!boundary.pending : null,
+      boundaryPreview: boundary ? !!boundary.preview : null,
+      rotBoxes: dAct.filter(d => d.rot).length,
       geo: !!geo,
       mpp: mppEff()
     };
   },
   build: { xlsx: buildXLSX, pdf: buildPDF, kml: buildKMLFile, kmz: buildKMZ, csv: buildCSV, png: () => img ? annotatedCanvas(1200) : null },
-  parseKML: t => parseKMLText(t, 'KML(uji)')
+  parseKML: t => parseKMLText(t, 'KML(uji)'),
+  importBndFile: f => readBoundaryFile(f),
+  inflateRaw,
+  setMethod: m => { el('detMethod').value = m; syncDetUI(); }
 };
 
 </script>
