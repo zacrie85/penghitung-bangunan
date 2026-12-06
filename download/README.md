@@ -155,3 +155,17 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 - **v1.2.0** — AI Bentuk Bangunan (boundary mengikuti bangunan: kaliper rect, poligon ortogonal L/T/U, pemulihan sudut terpotong, seleksi berbasis IoU+kuadran); semua pustaka disematkan inline (tidak bergantung CDN, aplikasi pasti terbuka); layer cadangan OSM CARTO + peringatan otomatis bila tile OSM gagal.
 - **v1.1.0** — Mesin Deteksi v2 (gaya SCP QGIS): klasifikasi terbimbing berbasis sampel latihan (atap terang/gelap/bukan bangunan), verifikasi bentuk (PCA persegi-panjang, solidity, ExG vegetasi, kontras, homogenitas), pemecahan blob gabungan, parameter sadar-zoom; hasil kini menyertakan Jenis Atap & Keyakinan (%) di tooltip, Excel, dan KML/KMZ.
 - **v1.0.0** — Rilis pertama: peta OSM + satelit, impor/ekspor KMZ-KML, boundary manual, deteksi citra terang/gelap dengan nomor, ekspor Excel/KML/KMZ, mode data OSM (Overpass), georeferensi citra 2 titik.
+
+
+## Rilis ke GitHub
+
+Repo ini belum punya remote GitHub. Untuk merilis v1.3.2 (repo publik + Release
+dengan aplikasi ±31 MB sebagai aset) jalankan sekali perintah:
+
+```
+GH_TOKEN=github_pat_xxx bash scripts/publish_github.sh [nama-repo]
+```
+
+Token dibuat di GitHub → Settings → Developer settings → Fine-grained tokens
+(Permissions: Contents read+write, Administration read+write). Alternatif:
+`gh auth login` lalu `bash scripts/publish_github.sh`.
