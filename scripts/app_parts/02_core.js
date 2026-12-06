@@ -32,7 +32,7 @@ const state = {
 
 /* ================= Map ================= */
 if (window.__noLeaflet || typeof L === 'undefined') {
-  document.body.innerHTML = '<div style="padding:24px;font:14px/1.6 Segoe UI,Arial"><b>Gagal memuat Leaflet dari internet.</b><br>Aplikasi ini butuh koneksi internet saat pertama kali dibuka. Pastikan internet aktif lalu muat ulang halaman.</div>';
+  document.body.innerHTML = '<div style="padding:24px;font:14px/1.6 Segoe UI,Arial"><b>File aplikasi tampaknya tidak utuh/rusak.</b><br>Semua pustaka sudah tertanam di dalam file ini — unduh ulang <i>Penghitung-Bangunan.html</i> secara lengkap (±31 MB) lalu buka kembali.</div>';
   return;
 }
 const map = L.map('map', { zoomControl:true, worldCopyJump:true }).setView([-7.7695, 110.4145], 17);
@@ -51,15 +51,40 @@ const baseCarto = L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager
 currentBase().addTo(map);
 state.layerResults = L.layerGroup().addTo(map);
 state.layerSamples = L.layerGroup().addTo(map);
-// jika tile peta gagal dimuat berulang kali (jaringan/blokir), beri tahu pengguna
-let mapFailCount=0, mapWarned=false;
-[baseOSM, baseCarto].forEach(l=>l.on('tileerror', ()=>{
+// jika tile peta gagal dimuat berulang kali (jaringan/blokir jaringan lokal):
+// OSM resmi → pindah otomatis ke CARTO (data bangunan sama); layer lain →
+// beri tahu pengguna memeriksa koneksi. Catatan: dialog login/kunci yang
+// muncul berasal dari proxy jaringan pengguna, bukan dari aplikasi ini.
+let mapFailCount=0, mapWarned=false, osmAutoSwitched=false;
+baseOSM.on('tileerror', ()=>{
+  mapFailCount++;
+  if (mapFailCount>=6 && !osmAutoSwitched && state.base==='osm'){
+    osmAutoSwitched=true;
+    state.base='carto';
+    map.removeLayer(baseOSM); baseCarto.addTo(map);
+    const rb=document.querySelector('input[name=base][value=carto]'); if (rb) rb.checked=true;
+    toast('Server OSM resmi tidak terjangkau dari jaringan Anda — otomatis pindah ke "OSM via CARTO" (data sama). Kalau muncul dialog login/kunci, itu permintaan jaringan (kantor/ISP), bukan aplikasi ini.', 'err');
+    return;
+  }
+  if (mapFailCount>=8 && !mapWarned){
+    mapWarned=true;
+    toast('Tile peta gagal dimuat — periksa koneksi internet, atau coba layer "Satelit Esri" di panel Peta Dasar.', 'err');
+  }
+});
+baseEsri.on('tileerror', ()=>{
   mapFailCount++;
   if (mapFailCount>=8 && !mapWarned){
     mapWarned=true;
-    toast('Tile peta gagal dimuat (koneksi/blokir). Coba layer lain di panel Peta Dasar (CARTO atau Satelit Esri).', 'err');
+    toast('Tile satelit gagal dimuat — periksa koneksi internet Anda.', 'err');
   }
-}));
+});
+baseCarto.on('tileerror', ()=>{
+  mapFailCount++;
+  if (mapFailCount>=8 && !mapWarned){
+    mapWarned=true;
+    toast('Tile peta gagal dimuat — periksa koneksi internet, atau coba layer "Satelit Esri".', 'err');
+  }
+});
 /* Server OSM resmi (OSMF) menolak sebagian aplikasi dengan 403 "Access blocked"
  * sesuai kebijakan penggunaan tile. Saat pengguna memilih OSM resmi, uji dulu
  * satu tile; jika ditolak, kembalikan otomatis ke OSM via CARTO (data sama). */
