@@ -45,6 +45,7 @@ else
   git remote remove origin 2>/dev/null || true
   git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${LOGIN}/${REPO}.git"
   git push -u origin main --force-with-lease
+  git remote set-url origin "https://github.com/${LOGIN}/${REPO}.git"   # bersihkan token dari konfigurasi
   git push -u origin "$VER" >/dev/null 2>&1 || true
   REL=$(api POST "/repos/$LOGIN/$REPO/releases" "{\"tag_name\":\"$VER\",\"name\":\"$VER — Upgrade deteksi atap gelap\",\"body\":\"$NOTES\"}" | grep -m1 '"id"' | cut -d: -f2 | tr -d ' ,')
   echo "Upload aset (±31 MB, mohon tunggu)…"
