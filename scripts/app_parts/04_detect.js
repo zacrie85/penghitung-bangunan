@@ -437,6 +437,29 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
   const half=win>>1;
   const k=Math.round(((opts.k!=null)?opts.k:18)*Math.min(1.5, 0.7+0.3*(mpp/0.5)));
 
+  /* Integral image khusus piksel TERANG (di atas 0.9·gMean) — acuan kontras
+   * atap gelap. Rata-rata lokal biasa tidak bisa dipakai untuk sisi gelap:
+   * di permukiman padat window-nya ikut menyerap atap-atap gelap tetangga,
+   * sehingga interior atap gelap nyaris tak menyimpang (kandidat hanya
+   * berupa tepi/cincin → terpecah → ditolak ukuran). Dengan acuan "bagian
+   * terang sekitar", interior atap gelap menyimpang penuh dan ikut utuh. */
+  const IB=new Float64Array(W1*(h+1)), NB=new Float64Array(W1*(h+1));
+  for (let y=0;y<h;y++){
+    let rs=0, rn=0;
+    for (let x=0;x<w;x++){
+      const isB = gray[y*w+x] > gMean*0.9 ? 1 : 0;
+      rs += isB ? gray[y*w+x] : 0; rn += isB;
+      IB[(y+1)*W1+(x+1)] = IB[y*W1+(x+1)] + rs;
+      NB[(y+1)*W1+(x+1)] = NB[y*W1+(x+1)] + rn;
+    }
+  }
+  function brightMeanOf(x, y){
+    const x0=Math.max(0,x-half), y0=Math.max(0,y-half), x1=Math.min(w-1,x+half), y1=Math.min(h-1,y+half);
+    const s=IB[(y1+1)*W1+(x1+1)]-IB[y0*W1+(x1+1)]-IB[(y1+1)*W1+x0]+IB[y0*W1+x0];
+    const n=NB[(y1+1)*W1+(x1+1)]-NB[y0*W1+(x1+1)]-NB[(y1+1)*W1+x0]+NB[y0*W1+x0];
+    return n>8 ? s/n : null;
+  }
+
   /* Sobel gradient magnitude (ketajaman tepi) */
   for (let y=1;y<h-1;y++){
     for (let x=1;x<w-1;x++){
@@ -498,13 +521,33 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
       if (vegA[i]) continue;                       // vegetasi langsung buang
       if (dR[i]<30 && dR[i]*F<dN[i]) cand[i]=1;
     }
+    // tanpa sampel atap gelap: izinkan kandidat gelap dari kontras ke
+    // bagian TERANG sekitar (v < brightMean − 0.8k) agar interior atap
+    // gelap ikut menjadi kandidat, bukan hanya tepinya
+    if (!hasD){
+      const kDark2=Math.max(8, k*0.8);
+      for (let y=0;y<h;y++){
+        for (let x=0;x<w;x++){
+          const i=y*w+x;
+          if (cand[i]||vegA[i]) continue;
+          const bm=brightMeanOf(x,y);
+          if (bm!=null && gray[i]<bm-kDark2) cand[i]=1;
+        }
+      }
+    }
   } else {
-    // klasik: kontras lokal terang/gelap, vegetasi dibuang
+    // klasik: kontras lokal untuk atap terang (v > mu+k); untuk atap gelap
+    // acuannya BAGIAN TERANG sekitar (v < brightMean − 0.75k) — rata-rata
+    // lokal biasa menyerap atap gelap tetangga sehingga interior tak lolos
+    const kDark=Math.max(8, k*0.75), kD=Math.max(6, k*0.8);
     for (let y=0;y<h;y++){
       for (let x=0;x<w;x++){
-        const i=y*w+x, v=gray[i], mu=boxMeanOf(I,W1,x,y,half,w,h);
+        const i=y*w+x;
         if (vegA[i]) continue;
-        if (v>mu+k || v<mu-k) cand[i]=1;
+        const v=gray[i], mu=boxMeanOf(I,W1,x,y,half,w,h);
+        if (v>mu+k){ cand[i]=1; continue; }
+        const bm=brightMeanOf(x,y);
+        if (bm!=null ? v<bm-kDark : v<mu-kD) cand[i]=1;
       }
     }
   }
@@ -535,6 +578,76 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
       if (ix*iy/Math.max(1,Math.min(aF,aG))>0.55) return true;
     }
     return false;
+  }
+
+  /* ---- Pemecah barisan (rumah deret/terrace): blob memanjang dipotong
+   * pada kolom lebar-minimum (sendi/sela antar rumah) sepanjang sumbu
+   * kaliper, tiap potongan diverifikasi ulang penuh. Tanpa ini, barisan
+   * atap gelap yang menyatu lewat bayangan ditolak aspek-rasio. ---- */
+  function splitElongatedAndVerify(c, lab, mask, level, supervisedMode){
+    const pts=[];
+    for (let y=c.miny;y<=c.maxy;y++){
+      const row=y*w;
+      for (let x=c.minx;x<=c.maxx;x++){
+        const i=row+x;
+        if (lab[i]===c.id) pts.push([x,y]);
+      }
+    }
+    if (pts.length < minPx*2) return false;
+    const mar=minAreaRectOfPts(pts);
+    if (!mar) return false;
+    const aspMar=Math.max(mar.u1-mar.u0, mar.v1-mar.v0)/Math.max(1,Math.min(mar.u1-mar.u0, mar.v1-mar.v0));
+    ddbg('split', 'coba', 'asp='+aspMar.toFixed(1), 'n='+pts.length);
+    const longU=(mar.u1-mar.u0) >= (mar.v1-mar.v0);
+    const cs=Math.cos(-mar.angle), sn=Math.sin(-mar.angle);
+    const base=longU?mar.u0:mar.v0;
+    const span=longU?(mar.u1-mar.u0):(mar.v1-mar.v0);
+    const nCol=Math.max(1,Math.round(span));
+    const colN=new Float64Array(nCol+1);
+    for (const p of pts){
+      const u=p[0]*cs - p[1]*sn, v=p[0]*sn + p[1]*cs;
+      const a=longU?u:v;
+      colN[Math.max(0,Math.min(nCol,Math.round(a-base)))]++;
+    }
+    let med=0, nn=0;
+    for (let i=0;i<=nCol;i++) if (colN[i]>0){ med+=colN[i]; nn++; }
+    if (!nn) return false;
+    med/=nn;
+    const minSeg=Math.max(6, Math.round(4/mpp));   // potongan minimal ~4 m
+    const cuts=[]; let lastCut=-minSeg;
+    for (let i=2;i<=nCol-2;i++){
+      const zero=colN[i]<=0;
+      const dip=!zero && colN[i]<med*0.8 && colN[i]<=colN[i-1] && colN[i]<=colN[i+1];
+      if ((zero||dip) && i-lastCut>=minSeg && i>=minSeg && i<=nCol-minSeg){ cuts.push(i); lastCut=i; }
+    }
+    if (!cuts.length){ ddbg('split', 'tanpa-potong'); return false; }
+    const segs=[];
+    let st=0;
+    for (const cu of cuts.concat([nCol+1])){
+      if (cu-st>=minSeg) segs.push([st,cu]);
+      st=cu;
+    }
+    if (segs.length<2){ ddbg('split', 'segs-kurang', segs.length); return false; }
+    ddbg('split', 'potong', cuts.length, 'segs='+segs.length);
+    const tmpLab=new Int32Array(w*h);
+    let any=false;
+    for (const [a0,a1] of segs){
+      tmpLab.fill(0);
+      let n2=0, minx=w, maxx=0, miny=h, maxy=0, sx=0, sy=0;
+      for (const p of pts){
+        const u=p[0]*cs - p[1]*sn, v=p[0]*sn + p[1]*cs;
+        const a=(longU?u:v)-base;
+        if (a<a0 || a>=a1) continue;
+        const x=p[0], y=p[1];
+        tmpLab[y*w+x]=1; n2++; sx+=x; sy+=y;
+        if(x<minx)minx=x; if(x>maxx)maxx=x; if(y<miny)miny=y; if(y>maxy)maxy=y;
+      }
+      if (n2>=minPx && n2<=maxPx){
+        verifyComponent({ id:1, n:n2, minx, maxx, miny, maxy, cx:sx/n2, cy:sy/n2 }, tmpLab, mask, level, supervisedMode);
+        any=true;
+      }
+    }
+    return any;
   }
 
   function verifyComponent(c, lab, mask, level, supervisedMode){
@@ -568,7 +681,24 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     const vegFrac=vc/nc;
     const meanR=sR/nc, meanG=sG/nc, meanB=sB/nc, meanS=sS/nc;
     if (vegFrac>vegFracMax){ ddbg('L'+level, 'veg', ccx.toFixed(0), ccy.toFixed(0), vegFrac.toFixed(2)); return; }
-    if (stdV>homMax){ ddbg('L'+level, 'homogen', ccx.toFixed(0), ccy.toFixed(0), 'std='+stdV.toFixed(1), 'homMax='+homMax.toFixed(0)); return; }
+    /* ---- kontras interior vs lingkungan (bbox luar) — dihitung dini agar
+     * penyesuaian khusus atap-gelap berlaku juga pada uji homogenitas ----
+     * atap = beda jelas dengan sekitarnya; lahan kosong = nyaris sama */
+    let sAll=0, cAll=0;
+    for (let y=c.miny;y<=c.maxy;y++){
+      const row=y*w;
+      for (let x=c.minx;x<=c.maxx;x++){ const i=row+x; cAll++; sAll+=gray[i]; }
+    }
+    const meanOut=(cAll>nc)?(sAll-sv)/(cAll-nc):meanV;
+    const contrast=Math.abs(meanV-meanOut);
+    let marginC=0;
+    if (supervisedMode && dR && dN){
+      const iC=Math.round(ccy)*w+Math.round(ccx);
+      marginC=(dN[iC]-dR[iC])/Math.max(1e-3,dN[iC]);
+    }
+    const darkObj = meanV < meanOut-2;                  // komponen lebih gelap dari lingkungan
+    const homMaxEff = darkObj ? homMax*1.3 : homMax;    // atap gelap bertekstur (tile/seng)
+    if (stdV>homMaxEff){ ddbg('L'+level, 'homogen', ccx.toFixed(0), ccy.toFixed(0), 'std='+stdV.toFixed(1), 'homMax='+homMaxEff.toFixed(0)); return; }
     // lahan gersang kecoklatan (klasik): syarat bentuk lebih tegas
     const isBrown = !supervisedMode && meanS>0.20 && meanR>meanG && meanG>meanB && (meanR-meanB)>0.12*255;
     const rectMinEff=rectMin+(isBrown?0.12:0);
@@ -591,22 +721,12 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     const hull=convexHullPts(contour);
     const solid=nc/Math.max(1,polyAreaShoelace(hull));
     if (solid<solidMin){ ddbg('L'+level, 'solidity', ccx.toFixed(0), ccy.toFixed(0), solid.toFixed(2), '<', solidMin.toFixed(2)); return; }
-    /* ---- kontras interior vs lingkungan (bbox luar) ----
-     * atap = beda jelas dengan sekitarnya; lahan kosong = nyaris sama */
-    let sAll=0, cAll=0;
-    for (let y=c.miny;y<=c.maxy;y++){
-      const row=y*w;
-      for (let x=c.minx;x<=c.maxx;x++){ const i=row+x; cAll++; sAll+=gray[i]; }
-    }
-    const meanOut=(cAll>nc)?(sAll-sv)/(cAll-nc):meanV;
-    const contrast=Math.abs(meanV-meanOut);
-    let marginC=0;
-    if (supervisedMode && dR && dN){
-      const iC=Math.round(ccy)*w+Math.round(ccx);
-      marginC=(dN[iC]-dR[iC])/Math.max(1e-3,dN[iC]);
-    }
+    // atap gelap di permukiman padat: kontras ke lingkungan sering rendah
+    // (dikelilingi bayangan) — ambang dilonggarkan khusus sisi gelap;
+    // kompensasinya bentuk tetap dijaga ketat (rectFill/solidity/aspect)
     const contrastMin=Math.max(8, 24-1.2*sens);
-    if (contrast<contrastMin && !(supervisedMode && marginC>0.5)){ ddbg('L'+level, 'kontras', ccx.toFixed(0), ccy.toFixed(0), contrast.toFixed(1), '<', contrastMin.toFixed(1), 'margin='+marginC.toFixed(2)); return; }
+    const contrastMinEff = darkObj ? Math.max(6, contrastMin*0.72) : contrastMin;
+    if (contrast<contrastMinEff && !(supervisedMode && marginC>0.5)){ ddbg('L'+level, 'kontras', ccx.toFixed(0), ccy.toFixed(0), contrast.toFixed(1), '<', contrastMinEff.toFixed(1), 'gelap='+darkObj, 'margin='+marginC.toFixed(2)); return; }
     // ketajaman tepi (skor lunak): sampel gradien pada kontur inti
     let es=0, ec=0;
     for (let i=0;i<contour.length;i+=2){
@@ -639,17 +759,22 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
       shape:shapeFit.kind, shapeIoU:Math.round(shapeFit.iou*100)/100 });
   }
 
-  /* ---------- evaluasi bertingkat (pecah blob gabungan) ---------- */
+  /* ---------- evaluasi bertingkat (pecah blob gabungan) ----------
+   * Di permukiman padat, atap-atap gelap menyatu lewat celah bayangan
+   * menjadi blob memanjang (aspek > 5.5). Erosi 1px per tingkat sampai
+   * 6 tingkat memisahkannya menjadi bangunan individu. */
   let prev=cand;
-  for (let level=0; level<3; level++){
+  for (let level=0; level<6; level++){
     if (level>0){
-      const eIt=Math.max(1, Math.min(3, Math.round(0.9/mpp)));
       prev=erodeMask(prev,w,h,1);
       if (!prev) break;
     }
     const {lab, comps}=labelComponents(prev,w,h);
-    for (const c of comps) verifyComponent(c, lab, prev, level, supervised);
-    // level berikut hanya berguna bila ada komponen besar yang ditolak bentuk
+    for (const c of comps){
+      if (splitElongatedAndVerify(c, lab, prev, level, supervised)) continue;   // barisan → potong & verifikasi tiap potongan
+      verifyComponent(c, lab, prev, level, supervised);
+    }
+    // level berikutnya hanya berguna bila masih ada blob yang ditolak bentuk
   }
   return accepted;
 }

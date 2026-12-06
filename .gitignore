@@ -2,3 +2,4 @@
 scripts/ai_models/*.pt
 scripts/ai_models/flkennedy_best.onnx
 scripts/ai_models/vis_*.png
+.env
