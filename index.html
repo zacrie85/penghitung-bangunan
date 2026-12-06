@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penghitung Bangunan Otomatis — Buka Aplikasi</title>
+<style>
+  :root{ --bg:#0e1726; --card:#152238; --line:#223454; --txt:#e8eef9; --mut:#93a4c3; --acc:#2dd4bf; --acc2:#3b82f6; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ min-height:100vh; background:radial-gradient(1200px 600px at 20% -10%, #1b2a47 0%, var(--bg) 55%); color:var(--txt);
+        font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif; display:flex; align-items:center; justify-content:center; padding:clamp(16px,4vw,40px); }
+  .card{ width:100%; max-width:640px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:clamp(20px,5vw,36px); box-shadow:0 18px 50px rgba(0,0,0,.45); }
+  h1{ font-size:clamp(1.45rem,4.6vw,2.1rem); line-height:1.25; margin-bottom:.5rem; }
+  h1 span{ color:var(--acc); }
+  p.sub{ color:var(--mut); font-size:clamp(.95rem,2.6vw,1.05rem); line-height:1.65; margin-bottom:1.4rem; }
+  .cta{ display:block; text-align:center; text-decoration:none; font-weight:700; font-size:clamp(1.05rem,3vw,1.2rem);
+        color:#04211d; background:linear-gradient(135deg,var(--acc),#4ade80); padding:clamp(14px,3.5vw,18px) 20px; border-radius:14px; }
+  .cta small{ display:block; font-weight:500; font-size:.78em; color:#064e3b; margin-top:.3rem; }
+  .row{ display:flex; gap:12px; margin-top:14px; }
+  .row a{ flex:1; text-align:center; text-decoration:none; color:var(--txt); border:1px solid var(--line); background:#0f1a2e;
+          padding:12px 10px; border-radius:12px; font-size:clamp(.85rem,2.4vw,.95rem); }
+  .row a:hover{ border-color:var(--acc2); }
+  ul{ margin:1.3rem 0 0; padding-left:1.15rem; color:var(--mut); font-size:clamp(.85rem,2.4vw,.95rem); line-height:1.75; }
+  ul b{ color:var(--txt); }
+  footer{ margin-top:1.5rem; color:#5f7295; font-size:.8rem; text-align:center; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>🏠 Penghitung Bangunan <span>Otomatis</span></h1>
+  <p class="sub">Hitung bangunan langsung dari citra satelit / peta — mesin deteksi klasik &ldquo;gaya SCP&rdquo; dengan sampel pengguna, plus mode <b>AI YOLOv8</b> (poligon &amp; OBB). Semuanya dalam satu file HTML yang berjalan offline.</p>
+
+  <a class="cta" href="Penghitung-Bangunan.html">🚀 Buka Aplikasi Sekarang
+    <small>±31 MB (model AI tertanam) — muat pertama mohon tunggu sebentar</small>
+  </a>
+  <div class="row">
+    <a href="https://github.com/zacrie85/penghitung-bangunan/releases/tag/v1.3.2">⬇️ Unduh untuk offline</a>
+    <a href="https://github.com/zacrie85/penghitung-bangunan">📁 Lihat kode sumber</a>
+  </div>
+
+  <ul>
+    <li><b>Mode AI</b>: YOLOv8s-seg INT8 (MIT) tertanam — juga mendukung model <b>.onnx</b> Anda sendiri (detect / seg / OBB).</li>
+    <li><b>Atap gelap</b> kini terbaca: kandidat gelap ber-acuan bagian terang sekitar + pemecah barisan rumah deret (v1.3.2).</li>
+    <li><b>Area kerja</b>: impor boundary KMZ/KML atau gambar manual di peta.</li>
+    <li><b>Ekspor</b>: KML, KMZ, dan Excel (.xlsx) berisi luas &amp; keyakinan tiap bangunan.</li>
+    <li>Butuh <b>internet aktif</b> untuk tile peta; bila jaringan memblokir (muncul dialog login), pakai layer Satelit Esri atau OSM via CARTO.</li>
+  </ul>
+
+  <footer>v1.3.2 · dibuat dengan ZCode · peta © OpenStreetMap contributors, citra © Esri</footer>
+</main>
+</body>
+</html>
