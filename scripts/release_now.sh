@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rilis v1.3.2 SEKARANG (dijalankan agen; token lewat env GH_TOKEN).
+# Rilis v1.3.3 SEKARANG (dijalankan agen; token lewat env GH_TOKEN).
 # Log push di-sanitasi (token diganti ***) dan dihapus saat selesai.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -29,17 +29,17 @@ if git push --force "https://x-access-token:${GH_TOKEN}@github.com/${LOGIN}/${RE
 else
   echo "Push main GAGAL — ringkasan:"; SANE < "$LOG" | tail -10; exit 1
 fi
-git tag -f v1.3.2 >/dev/null 2>&1
-if git push -f "https://x-access-token:${GH_TOKEN}@github.com/${LOGIN}/${REPO}.git" v1.3.2 >>"$LOG" 2>&1; then
-  echo "Push tag v1.3.2: OK"
+git tag -f v1.3.3 >/dev/null 2>&1
+if git push -f "https://x-access-token:${GH_TOKEN}@github.com/${LOGIN}/${REPO}.git" v1.3.3 >>"$LOG" 2>&1; then
+  echo "Push tag v1.3.3: OK"
 else echo "Push tag gagal (mungkin sudah ada) — lanjut."; fi
 
-echo "== 4. Buat Release v1.3.2 =="
-BODY=$(python3 -c "import json;print(json.dumps({'tag_name':'v1.3.2','name':'v1.3.2 - Upgrade deteksi atap gelap','body':open('scripts/release_notes.md',encoding='utf-8').read()}))")
+echo "== 4. Buat Release v1.3.3 =="
+BODY=$(python3 -c "import json;print(json.dumps({'tag_name':'v1.3.3','name':'v1.3.3 - Empat trik engineering Mapflow','body':open('scripts/release_notes.md',encoding='utf-8').read()}))")
 REL=$(curl -sS -X POST -H "$AUTH" -H "Accept: application/vnd.github+json" -d "$BODY" \
   "https://api.github.com/repos/$LOGIN/$REPO/releases" | grep -m1 '"id"' | cut -d: -f2 | tr -d ' ,')
 if [ -z "$REL" ]; then
-  REL=$(curl -sS -H "$AUTH" "https://api.github.com/repos/$LOGIN/$REPO/releases/tags/v1.3.2" | grep -m1 '"id"' | cut -d: -f2 | tr -d ' ,')
+  REL=$(curl -sS -H "$AUTH" "https://api.github.com/repos/$LOGIN/$REPO/releases/tags/v1.3.3" | grep -m1 '"id"' | cut -d: -f2 | tr -d ' ,')
   echo "Pakai release yang sudah ada (id=$REL)."
 fi
 [ -n "$REL" ] || { echo "Gagal mendapat id release."; exit 1; }
@@ -51,7 +51,7 @@ UP=$(curl -sS -o /tmp/rel_up.json -w '%{http_code}' -X POST -H "$AUTH" -H "Conte
 if [ "$UP" = "201" ]; then echo "Aset terunggah."; else echo "Upload HTTP $UP:"; grep -m1 '"message"' /tmp/rel_up.json; fi
 
 echo "== 6. Verifikasi =="
-curl -sS -H "$AUTH" "https://api.github.com/repos/$LOGIN/$REPO/releases/tags/v1.3.2" | python3 -c "
+curl -sS -H "$AUTH" "https://api.github.com/repos/$LOGIN/$REPO/releases/tags/v1.3.3" | python3 -c "
 import json,sys
 r=json.load(sys.stdin)
 a=(r.get('assets') or [{}])[0]

@@ -220,6 +220,25 @@ function aiDecodeTile(outs, conf){
   };
 }
 /* decode mask → komponen → poligon (koordinat tile 640) */
+/* isi lubang dalam mask (ala Mapflow: mask bersih, satu poligon utuh per
+ * bangunan — bukan blob acak berlubang). BFS dari tepi grid pada piksel
+ * latar; piksel latar yang tidak terjangkau dari tepi = lubang → diisi. */
+function aiFillMaskHoles(mask, PN, PM){
+  const cells=PN*PM, see=new Uint8Array(cells), q=[];
+  for (let x=0;x<PN;x++){ q.push(x, (PM-1)*PN+x); }
+  for (let y=0;y<PM;y++){ q.push(y*PN, y*PN+PN-1); }
+  for (const s of q) if (!mask[s]) see[s]=1;
+  let qi=0;
+  while (qi<q.length){
+    const cur=q[qi++], x=cur%PN, y=(cur-x)/PN;
+    if (x>0 && !mask[cur-1] && !see[cur-1]){ see[cur-1]=1; q.push(cur-1); }
+    if (x<PN-1 && !mask[cur+1] && !see[cur+1]){ see[cur+1]=1; q.push(cur+1); }
+    if (y>0 && !mask[cur-PN] && !see[cur-PN]){ see[cur-PN]=1; q.push(cur-PN); }
+    if (y<PM-1 && !mask[cur+PN] && !see[cur+PN]){ see[cur+PN]=1; q.push(cur+PN); }
+  }
+  for (let p=0;p<cells;p++) if (!mask[p] && !see[p]) mask[p]=1;
+}
+
 function aiTilePolygons(det, minPx=6, maxComp=6){
   if (det.obb) return det.coefs.map(c=>[c]); // OBB: 1 kotak berputar per deteksi
   if (!det.proto) return det.boxes.map(b=>[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]); // tanpa seg: persegi dari bbox
@@ -235,6 +254,7 @@ function aiTilePolygons(det, minPx=6, maxComp=6){
       for (let p=0;p<cells;p++) mask[p]+=w*det.proto[base+p];
     }
     for (let p=0;p<cells;p++) mask[p]=aiSigmoid(mask[p])>0.5 ? 1 : 0;
+    aiFillMaskHoles(mask, PN, PM);   // lubang interior → utuhkan poligon bangunan
     // labeling komponen (BFS 4-arah)
     const lab=new Int16Array(cells).fill(-1);
     const comps=[];
@@ -287,6 +307,11 @@ async function aiRunTile(tensor){
 /* ---------- pipeline utama ---------- */
 async function runAIDetection(){
   if (AI.busy) { toast('Deteksi AI masih berjalan — tunggu sebentar.', 'warn'); return; }
+  // ketegasan zoom (ala Mapflow): di bawah z17 akurasi turun drastis
+  if (state.dmode!=='image'){
+    const z0=Math.round(map.getZoom());
+    if (z0<17 && !confirm('Zoom '+z0+' terlalu kasar untuk mode AI (rekomendasi ≥ 18 — akurasi turun drastis di zoom rendah). Tetap lanjutkan?')) return;
+  }
   AI.busy=true;
   const t0=Date.now();
   try{

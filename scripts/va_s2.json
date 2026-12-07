@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Analisis Frame per Frame\n\n## t=410s\n**Teks UI terbaca:**\n- Dialog \"Mapflow\" dengan tab: Processing, Providers, Settings, Help\n- Field: \"Name\" (kosong, kursor aktif), \"Mapflow model: Buildings\", \"Area: [EPSG:4326]\", \"Imagery source: Mapbox\"\n- Checkbox: \"Use image extent\", \"Use cache\" + link \"How caching works\"\n- \"Area: 0.34 sq.km\"\n- Tombol: \"Start processing\", \"Delete\"\n- Tabel kolom: Name, Model, Status, Progress %, Area, sq. km, Created (kosong)\n- Panel Layers: Aoi, google sat, OpenStreetMap\n- Banner teks: \"4. Auto Digitization through Mapflow\"\n\n**Status Mapflow:** Belum mulai — user baru mengisi nama; tabel riwayat kosong, proses belum dijalankan.\n\n## t=435s\n**Teks UI terbaca:**\n- Dialog Mapflow (tab sama), Name terisi, Mapflow model: Buildings, Area [EPSG:4326], Imagery source: Mapbox\n- Tabel riwayat berisi 1 baris: \"1 | buildings | Buildings | OK | 100 | 0.34 | 2022-08-24 09:22\"\n- Dialog pesan Mapflow: \"buildings finished. Double-click it in the table to download the results.\" dengan tombol \"OK\"\n- Bawah dialog: \"Log out\", \"Processing cost: 49.86 sq.km\", \"Delete\"\n- Status bar: Coordinate -104.1740,51.52736; Scale 1:4026; Magnifier 100%; Rotation 0.0°; Render; EPSG:3857\n\n**Status Mapflow:** SELESAI (100%, status OK). Pesan menginstruksikan double-click untuk mengunduh hasil.\n\n## t=460s\n**Teks UI terbaca:**\n- Menu QGIS lengkap (Project, Layer, Settings, Plugins, Vector, Raster, Database, Web, Mesh, Processing, Help)\n- Panel Layers: grup \"Mapflow\" berisi: Aoi, buildings, buildings image; di bawahnya google sat, OpenStreetMap\n- Status bar: Coordinate -124.7421,51.52894; Scale 1:5995; Magnifier 100%; Rotation 0.0°; Render; EPSG:3857\n\n**Status Mapflow:** Hasil sudah diunduh — layer \"buildings\" dan \"buildings image\" muncul di panel Layers. Namun pada kanvas hanya terlihat citra area AOI (perumahan) dengan batas merah; poligon bangunan belum terlihat jelas (belum disimbolisasi/di-render tampil).\n\n## t=485s\n**Teks UI terbaca:**\n- Panel Layers: Mapflow → Aoi, buildings, buildings image, google sat, OpenStreetMap\n- Status bar: Pan distance 70,107 m (11.77,637.17°); Coordinate -124.17554,5,51.52905,9; Scale 1:1499; Magnifier 100%; Rotation 0.0°; Render; EPSG:3857\n- Watermark \"GTT\"\n\n**Status Mapflow:** Proses selesai; tampilan di-zoom ke citra.\n\n**Tampilan hasil:** Pada frame ini citra satelit perumahan (atap genteng merah, jalan melengkung) terlihat, tetapi poligon deteksi bangunan BELUM terlihat — layer buildings tampak belum ditampilkan/dimunculkan di kanvas. Jumlah poligon: 0 terlihat.\n\n## t=510s\n**Teks UI terbaca:**\n- Panel Layers: Mapflow → Aoi; buildings dengan legenda nilai 101 (ungu), 102 (cyan/tosca), 105 (merah muda); buildings image; google sat; OpenStreetMap\n- Status bar: Pan distance 53,66 m (85.76,427 W); Coordinate -124.1750,5,51.52865,9; Scale 1:1499; Magnifier 100%; Rotation 0.0°; Render; EPSG:3857\n\n**Status Mapflow:** Selesai dan hasil ditampilkan.\n\n**Tampilan hasil:** Poligon bangunan tampil sebagai outline/garis (bukan fill penuh) mengikuti bentuk atap, dengan dua warna dominan: ungu dan cyan (tosca), sesuai kategori di legenda (kelas 101, 102, 105). Poligon mengikuti bentuk atap (persegi/persegi panjang dan bentuk L/irregular). Perkiraan puluhan poligon terlihat pada frame ini (±30–40, sebagian terpotong tepi kanvas). Attribute table TIDAK terbuka.\n\n## t=535s\n**Teks UI terbaca:**\n- Panel Layers sama: Mapflow → Aoi; buildings (101 ungu, 102 cyan, 105 merah muda); buildings image; google sat; OpenStreetMap\n- Status bar: Pan distance 86,234 m (49.53532,73°); Coordinate -124.17502,5,51.52552,8; Scale 1:1499; Magnifier 100%; Rotation 0.0°; Render; EPSG:3857\n\n**Status Mapflow:** Selesai, hasil ditampilkan penuh.\n\n**Tampilan hasil:** Poligon bangunan tampil sebagai outline ungu (dominan) dan beberapa cyan, menempel pada atap bangunan (rumah townhouse beratap abu-abu). Bentuk menyesuaikan atap (persegi panjang, bentuk T/L). Perkiraan ±25–35 poligon terlihat. Attribute table TIDAK terbuka di kedua frame hasil, sehingga kolom attribute tidak dapat dirincikan; yang terlihat hanyalah legenda kelas pada panel Layers (nilai 101, 102, 105).",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796610879,
+  "id": "20261207103413a934bdb4294c4339",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261207103413a934bdb4294c4339",
+  "usage": {
+    "completion_tokens": 1372,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 4389,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 5761
+  }
+}

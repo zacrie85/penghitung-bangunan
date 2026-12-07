@@ -16,4 +16,4 @@ printf '\n</script>\n</body>\n</html>\n' >> "$OUT"
 echo "OK: $(wc -c < "$OUT") bytes, $(wc -l < "$OUT") baris -> $OUT"
 
 # salin ke akar repo agar GitHub Pages menyajikannya di URL bersih
-cp -f download/Penghitung-Bangunan.html Penghitung-Bangunan.html
+cp -f "$OUT" /home/z/my-project/Penghitung-Bangunan.html

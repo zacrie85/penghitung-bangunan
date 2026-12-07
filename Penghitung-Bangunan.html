@@ -100,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 <body>
 <header id="topbar">
   <button id="btnMenu" class="iconbtn" title="Buka menu">☰</button>
-  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.3.2&nbsp;·&nbsp;SCP + AI Bentuk + YOLOv8</span></div>
+  <div class="brand">🏠 <b>Penghitung Bangunan</b><span class="longtxt">&nbsp;Otomatis&nbsp;·&nbsp;v1.3.3&nbsp;·&nbsp;SCP + AI Bentuk + YOLOv8</span></div>
   <div class="chips">
     <span id="chipZoom" class="chip">Zoom –</span>
     <span id="chipCount" class="chip cnt">0 bangunan</span>
@@ -1115,16 +1115,20 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
 
   /* ---------- fitur dasar per piksel ---------- */
   const gray=new Float32Array(N), satA=new Float32Array(N), vegA=new Uint8Array(N), grad=new Float32Array(N);
-  let gSum=0;
+  let gSum=0, gSumSq=0;
   for (let i=0;i<N;i++){
     const j=i*4, r=data[j], g=data[j+1], b=data[j+2];
     const gr=0.299*r+0.587*g+0.114*b;
-    gray[i]=gr; gSum+=gr;
+    gray[i]=gr; gSum+=gr; gSumSq+=gr*gr;
     const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
     satA[i]= mx>0 ? (mx-mn)/mx : 0;
     vegA[i]= (g>r+8 && g>b+8 && (2*g-r-b)>0.08*255) ? 1 : 0;  // indeks vegetasi ExG
   }
   const gMean=gSum/Math.max(1,N);
+  /* statistik scene (ala Mapflow): simpangan standar luminansi citra menentukan
+   * ketegasan ambang kontras — scene rendah-kontras (haze/kampung padat)
+   * dilonggarkan, scene tajam diperketat sedikit. Dipakai di verifikasi. */
+  const gStd=Math.sqrt(Math.max(0, gSumSq/Math.max(1,N) - gMean*gMean));
 
   /* integral image untuk mean lokal */
   const W1=w+1;
@@ -1427,7 +1431,10 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     // (dikelilingi bayangan) — ambang dilonggarkan khusus sisi gelap;
     // kompensasinya bentuk tetap dijaga ketat (rectFill/solidity/aspect)
     const contrastMin=Math.max(8, 24-1.2*sens);
-    const contrastMinEff = darkObj ? Math.max(6, contrastMin*0.72) : contrastMin;
+    /* ambang adaptif per-scene: bukan angka tetap — mengikuti statistik citra
+     * lokal (gStd). Rentang aman 0,68×–1,18× agar tidak over-longgar. */
+    const sceneAdapt=Math.max(0.68, Math.min(1.18, gStd/38));
+    const contrastMinEff = Math.max(6, (darkObj ? contrastMin*0.72 : contrastMin)*sceneAdapt);
     if (contrast<contrastMinEff && !(supervisedMode && marginC>0.5)){ ddbg('L'+level, 'kontras', ccx.toFixed(0), ccy.toFixed(0), contrast.toFixed(1), '<', contrastMinEff.toFixed(1), 'gelap='+darkObj, 'margin='+marginC.toFixed(2)); return; }
     // ketajaman tepi (skor lunak): sampel gradien pada kontur inti
     let es=0, ec=0;
@@ -1455,6 +1462,11 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     const shapeFit=fitBuildingShape(contour, isCorePx, c, nc, mpp, w, h);
     const poly=shapeFit.poly;
     if (poly.length<3){ ddbg('L'+level, 'poly-pendek', ccx.toFixed(0), ccy.toFixed(0)); return; }
+    /* filter luas FINAL pada poligon jadi (ala Mapflow): komponen awal sudah
+     * lolos minPx, tapi bentuk akhir bisa menyusut/membesar — cek ulang luas
+     * nyata (m²) poligon final, sadar-zoom lewat mpp. */
+    const luasFinalM2=polyAreaShoelace(poly)*mpp*mpp;
+    if (luasFinalM2<(opts.minM2||15) || luasFinalM2>(opts.maxM2||2000)){ ddbg('L'+level, 'luas-final', ccx.toFixed(0), ccy.toFixed(0), luasFinalM2.toFixed(1)+'m2'); return; }
     accepted.push({ polyPx:poly, cx:ccx, cy:ccy, n:nc, bw, bh,
       minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy,
       mode:supervisedMode?'scp':'klasik', atap, conf, rectFill, level,
@@ -1641,7 +1653,7 @@ $('btnSmpN').addEventListener('click', ()=>setTool('smpN'));
 $('btnSmpClear').addEventListener('click', clearSamplesCurrentMode);
 async function runDetectionFromMap(){
   const z0=Math.round(map.getZoom());
-  if (z0<16 && !confirm('Zoom saat ini '+z0+' (rekomendasi ≥ 18). Bangunan kecil bisa terlewat atau salah hitung. Tetap lanjutkan?')) return;
+  if (z0<17 && !confirm('Zoom '+z0+' terlalu kasar — akurasi turun drastis di zoom rendah (berlaku juga untuk Mapflow). Rekomendasi: zoom 18. Tetap lanjutkan?')) return;
   if (!state.boundaryRings && !confirm('Boundary belum di-set. Hitung bangunan pada seluruh area yang terlihat di layar?')) return;
   // pastikan boundary berada dalam tampilan sebelum mengambil tile
   if (state.boundaryRings){
@@ -2316,6 +2328,25 @@ function aiDecodeTile(outs, conf){
   };
 }
 /* decode mask → komponen → poligon (koordinat tile 640) */
+/* isi lubang dalam mask (ala Mapflow: mask bersih, satu poligon utuh per
+ * bangunan — bukan blob acak berlubang). BFS dari tepi grid pada piksel
+ * latar; piksel latar yang tidak terjangkau dari tepi = lubang → diisi. */
+function aiFillMaskHoles(mask, PN, PM){
+  const cells=PN*PM, see=new Uint8Array(cells), q=[];
+  for (let x=0;x<PN;x++){ q.push(x, (PM-1)*PN+x); }
+  for (let y=0;y<PM;y++){ q.push(y*PN, y*PN+PN-1); }
+  for (const s of q) if (!mask[s]) see[s]=1;
+  let qi=0;
+  while (qi<q.length){
+    const cur=q[qi++], x=cur%PN, y=(cur-x)/PN;
+    if (x>0 && !mask[cur-1] && !see[cur-1]){ see[cur-1]=1; q.push(cur-1); }
+    if (x<PN-1 && !mask[cur+1] && !see[cur+1]){ see[cur+1]=1; q.push(cur+1); }
+    if (y>0 && !mask[cur-PN] && !see[cur-PN]){ see[cur-PN]=1; q.push(cur-PN); }
+    if (y<PM-1 && !mask[cur+PN] && !see[cur+PN]){ see[cur+PN]=1; q.push(cur+PN); }
+  }
+  for (let p=0;p<cells;p++) if (!mask[p] && !see[p]) mask[p]=1;
+}
+
 function aiTilePolygons(det, minPx=6, maxComp=6){
   if (det.obb) return det.coefs.map(c=>[c]); // OBB: 1 kotak berputar per deteksi
   if (!det.proto) return det.boxes.map(b=>[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]]); // tanpa seg: persegi dari bbox
@@ -2331,6 +2362,7 @@ function aiTilePolygons(det, minPx=6, maxComp=6){
       for (let p=0;p<cells;p++) mask[p]+=w*det.proto[base+p];
     }
     for (let p=0;p<cells;p++) mask[p]=aiSigmoid(mask[p])>0.5 ? 1 : 0;
+    aiFillMaskHoles(mask, PN, PM);   // lubang interior → utuhkan poligon bangunan
     // labeling komponen (BFS 4-arah)
     const lab=new Int16Array(cells).fill(-1);
     const comps=[];
@@ -2383,6 +2415,11 @@ async function aiRunTile(tensor){
 /* ---------- pipeline utama ---------- */
 async function runAIDetection(){
   if (AI.busy) { toast('Deteksi AI masih berjalan — tunggu sebentar.', 'warn'); return; }
+  // ketegasan zoom (ala Mapflow): di bawah z17 akurasi turun drastis
+  if (state.dmode!=='image'){
+    const z0=Math.round(map.getZoom());
+    if (z0<17 && !confirm('Zoom '+z0+' terlalu kasar untuk mode AI (rekomendasi ≥ 18 — akurasi turun drastis di zoom rendah). Tetap lanjutkan?')) return;
+  }
   AI.busy=true;
   const t0=Date.now();
   try{

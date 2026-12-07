@@ -148,6 +148,7 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 
 ## 🗓️ Riwayat Versi
 
+- **v1.3.3** — **Empat trik engineering Mapflow**: filter luas pada poligon FINAL (m² sadar-zoom, mesin klasik & AI) memangkas false positive; pembersihan mask AI (lubang interior diisi — satu poligon utuh per bangunan); ketegasan zoom (konfirmasi tegas di bawah z17 pada kedua mesin); **ambang adaptif per-scene** (ketegasan kontras mengikuti statistik luminansi citra — kunci atap gelap). Uji A/B: Kotagede z18 klasik **92→100**, Depok z17 **109→119**, AI Kotagede **843** (paritas dengan v1.3.2: 845, tanpa duplikat).
 - **v1.3.2** — **Upgrade deteksi atap gelap**: kandidat gelap kini dihitung terhadap *bagian terang di sekitarnya* (integral image piksel terang) sehingga **interior atap gelap ikut menjadi kandidat, bukan hanya tepinya**; pelonggaran kontras & homogenitas khusus sisi gelap (dikelilingi bayangan); kandidat gelap otomatis saat pengguna hanya memberi sampel atap terang; **pemecah barisan rumah deret** (blob memanjang dipotong pada sendi antar rumah lalu tiap potongan diverifikasi ulang penuh); evaluasi bertingkat diperluas ke 6 level erosi. Uji lapangan: Kotagede z18 **12→92** bangunan (75 Gelap), Depok z17 **68→109** (102 Gelap), keyakinan median 84–92%, waktu <1 dtk.
 - **v1.3.1** — Audit menyeluruh & stabilisasi: pembatas jumlah tile AI untuk area luas (maks 24 tile, resolusi menyesuaikan + notifikasi), tombol "pakai model bawaan lagi" setelah memuat model pribadi, perbaikan poligon persegi untuk model tanpa segmentasi; diverifikasi uji fungsional penuh (muat bersih tanpa error console, filter boundary 100%, KML valid, Excel OK, mesin klasik & AI & OBB).
 - **v1.3.0** — Mode AI Jaringan Saraf: YOLOv8s-seg bangunan bawaan (INT8 11 MB, MIT) berjalan offline di browser via onnxruntime-web; tile adaptif + satelit Esri otomatis; gaya boundary Poligon atau Kotak Berorientasi (OBB, rotating calipers); dukungan model .onnx pengguna (detect/seg/OBB + rotated NMS) tersimpan di IndexedDB.
@@ -159,9 +160,8 @@ Hasil pengujian otomatis (scene sintetis: tanah bertekstur, rumput, pohon, jalan
 
 ## Rilis ke GitHub
 
-Repo ini belum punya remote GitHub. Untuk merilis v1.3.2 (repo publik + Release
-dengan aplikasi ±31 MB sebagai aset) jalankan sekali perintah:
-
+Repo sudah online di https://github.com/zacrie85/penghitung-bangunan (Pages: https://zacrie85.github.io/penghitung-bangunan/).
+Untuk merilis versi baru (push + Release GitHub dengan aplikasi ±33 MB sebagai aset):
 ```
 GH_TOKEN=github_pat_xxx bash scripts/publish_github.sh [nama-repo]
 ```

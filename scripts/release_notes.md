@@ -1,22 +1,24 @@
-v1.3.2 — Upgrade deteksi atap gelap
+v1.3.3 — Empat trik engineering Mapflow, diterapkan penuh
+
+Dipicu analisis video tutorial Mapflow+QGIS: keempat "rahasia akurasi" Mapflow kini ada di aplikasi ini.
 
 ## Yang baru
-- **Atap gelap kini terbaca**: kandidat gelap dihitung terhadap *bagian terang di sekitarnya* sehingga interior atap gelap ikut menjadi kandidat, bukan hanya tepinya.
-- Pelonggaran kontras & homogenitas khusus sisi gelap (atap gelap di permukiman padat dikelilingi bayangan).
-- Kandidat gelap otomatis saat pengguna hanya memberi sampel atap terang.
-- **Pemecah barisan rumah deret**: blob memanjang dipotong pada sendi antar rumah, tiap potongan diverifikasi ulang penuh; evaluasi bertingkat 6 level erosi.
-- **Hardening peta**: OSM resmi gagal dimuat → otomatis pindah ke OSM via CARTO (data sama); tile Esri ikut dipantau; pesan jelas bila jaringan memblokir (dialog login/kunci = milik jaringan, bukan aplikasi).
+1. **Filter luas pada poligon FINAL (m², sadar-zoom)** — bukan hanya di komponen awal: poligon jadi kembali diverifikasi terhadap "Luas minimum/maksimum (m²)" di UI untuk mesin klasik SCP **dan** mode AI. Memangkas false positive di halaman kosong/pertanian.
+2. **Pembersihan mask AI** — lubang interior mask YOLO diisi otomatis (BFS dari tepi) sehingga satu bangunan = satu poligon utuh, bukan blob berlubang.
+3. **Ketegasan zoom** — di bawah zoom 17, kedua mesin (klasik & AI) kini meminta konfirmasi tegas: akurasi turun drastis di zoom rendah, berlaku juga untuk Mapflow.
+4. **Ambang adaptif per-scene** — ketegasan ambang kontras mengikuti statistik luminansi citra lokal (standar deviasi), bukan angka tetap: scene rendah-kontras dilonggarkan, scene tajam diperketat. Ini kunci pembacaan atap gelap.
 
-## Hasil uji lapangan
-| Lokasi | v1.3.1 | v1.3.2 |
+## Hasil uji (A/B terhadap v1.3.2)
+| Uji | v1.3.2 | v1.3.3 |
 |---|---|---|
-| Kotagede z18 (kampung padat, atap gelap) | 12 | **92** |
-| Depok, Sleman z17 | 68 | **109** |
+| Kotagede z18 (klasik) | 92 | **100** |
+| Depok, Sleman z17 (klasik) | 109 | **119** |
+| Kotagede z18 (AI YOLOv8) | 845 | **843** (tanpa duplikat, distribusi luas identik — paritas) |
 
-Keyakinan median 78–92%, waktu <1 detik.
+Smoke test: aplikasi termuat, runtime ONNX siap, tile peta 15/15, nol error konsol.
 
-## Fitur aplikasi
-Satu file HTML (±31 MB, berjalan offline): peta satelit Esri + OpenStreetMap, mesin deteksi klasik "gaya SCP" dengan sampel pengguna, **mode AI YOLOv8-seg (ONNX INT8)** dengan gaya boundary poligon/OBB + dukungan model .onnx sendiri, boundary KMZ/KML, ekspor KML/KMZ/Excel, responsif HP.
+## Catatan
+- Parameter "Luas minimum (m²)" (default 15) & "Luas maksimum (m²)" (2000) tetap bisa diubah di panel deteksi — isi 20 untuk perilaku persis Mapflow.
+- Luas deteksi AI yang besar (ratusan m²) di kampung padat = mask klaster dari model; turunkan "Luas maksimum" bila ingin lebih selektif.
 
-## Cara pakai
-Unduh `Penghitung-Bangunan.html` di bawah, buka di browser (Chrome/Edge terbaru), biarkan internet aktif untuk tile peta. Pilih mode deteksi, set boundary (impor KMZ/KML atau gambar manual), lalu *HITUNG BANGUNAN*.
+Aplikasi: satu file HTML ±33 MB, berjalan offline, AI YOLOv8s-seg INT8 tertanam. Buka langsung: https://zacrie85.github.io/penghitung-bangunan/

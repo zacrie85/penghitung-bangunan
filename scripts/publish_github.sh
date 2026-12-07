@@ -18,9 +18,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO="${1:-penghitung-bangunan}"
-VER="v1.3.2"
+VER="v1.3.3"
 ASSET="download/Penghitung-Bangunan.html"
-NOTES="v1.3.2 — Upgrade deteksi atap gelap: kandidat gelap ber-acuan bagian terang sekitar (interior atap gelap ikut terbaca), pelonggaran kontras/homogenitas sisi gelap, pemecah barisan rumah deret, evaluasi 6 level. Uji: Kotagede 12→92, Depok 68→109 bangunan. Aplikasi tunggal offline: peta satelit + OSM, mesin SCP klasik, AI YOLOv8 (poligon/OBB), boundary KMZ/KML, ekspor KML/KMZ/Excel."
+NOTES="v1.3.3 — Empat trik engineering Mapflow: filter luas poligon final (m² sadar-zoom) di SCP AI, isi lubang mask AI, ketegasan zoom, ambang adaptif per-scene. Sebelumnya: kandidat gelap ber-acuan bagian terang sekitar (interior atap gelap ikut terbaca), pelonggaran kontras/homogenitas sisi gelap, pemecah barisan rumah deret, evaluasi 6 level. Uji: Kotagede 12→92, Depok 68→109 bangunan. Aplikasi tunggal offline: peta satelit + OSM, mesin SCP klasik, AI YOLOv8 (poligon/OBB), boundary KMZ/KML, ekspor KML/KMZ/Excel."
 
 [ -f "$ASSET" ] || { echo "Aset $ASSET tidak ada — rakit dulu: bash scripts/assemble_app.sh"; exit 1; }
 git tag -f "$VER" >/dev/null 2>&1 || true

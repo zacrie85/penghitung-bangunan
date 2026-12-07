@@ -159,7 +159,7 @@ $('btnSmpN').addEventListener('click', ()=>setTool('smpN'));
 $('btnSmpClear').addEventListener('click', clearSamplesCurrentMode);
 async function runDetectionFromMap(){
   const z0=Math.round(map.getZoom());
-  if (z0<16 && !confirm('Zoom saat ini '+z0+' (rekomendasi ≥ 18). Bangunan kecil bisa terlewat atau salah hitung. Tetap lanjutkan?')) return;
+  if (z0<17 && !confirm('Zoom '+z0+' terlalu kasar — akurasi turun drastis di zoom rendah (berlaku juga untuk Mapflow). Rekomendasi: zoom 18. Tetap lanjutkan?')) return;
   if (!state.boundaryRings && !confirm('Boundary belum di-set. Hitung bangunan pada seluruh area yang terlihat di layar?')) return;
   // pastikan boundary berada dalam tampilan sebelum mengambil tile
   if (state.boundaryRings){

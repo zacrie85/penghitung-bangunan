@@ -413,16 +413,20 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
 
   /* ---------- fitur dasar per piksel ---------- */
   const gray=new Float32Array(N), satA=new Float32Array(N), vegA=new Uint8Array(N), grad=new Float32Array(N);
-  let gSum=0;
+  let gSum=0, gSumSq=0;
   for (let i=0;i<N;i++){
     const j=i*4, r=data[j], g=data[j+1], b=data[j+2];
     const gr=0.299*r+0.587*g+0.114*b;
-    gray[i]=gr; gSum+=gr;
+    gray[i]=gr; gSum+=gr; gSumSq+=gr*gr;
     const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
     satA[i]= mx>0 ? (mx-mn)/mx : 0;
     vegA[i]= (g>r+8 && g>b+8 && (2*g-r-b)>0.08*255) ? 1 : 0;  // indeks vegetasi ExG
   }
   const gMean=gSum/Math.max(1,N);
+  /* statistik scene (ala Mapflow): simpangan standar luminansi citra menentukan
+   * ketegasan ambang kontras — scene rendah-kontras (haze/kampung padat)
+   * dilonggarkan, scene tajam diperketat sedikit. Dipakai di verifikasi. */
+  const gStd=Math.sqrt(Math.max(0, gSumSq/Math.max(1,N) - gMean*gMean));
 
   /* integral image untuk mean lokal */
   const W1=w+1;
@@ -725,7 +729,10 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     // (dikelilingi bayangan) — ambang dilonggarkan khusus sisi gelap;
     // kompensasinya bentuk tetap dijaga ketat (rectFill/solidity/aspect)
     const contrastMin=Math.max(8, 24-1.2*sens);
-    const contrastMinEff = darkObj ? Math.max(6, contrastMin*0.72) : contrastMin;
+    /* ambang adaptif per-scene: bukan angka tetap — mengikuti statistik citra
+     * lokal (gStd). Rentang aman 0,68×–1,18× agar tidak over-longgar. */
+    const sceneAdapt=Math.max(0.68, Math.min(1.18, gStd/38));
+    const contrastMinEff = Math.max(6, (darkObj ? contrastMin*0.72 : contrastMin)*sceneAdapt);
     if (contrast<contrastMinEff && !(supervisedMode && marginC>0.5)){ ddbg('L'+level, 'kontras', ccx.toFixed(0), ccy.toFixed(0), contrast.toFixed(1), '<', contrastMinEff.toFixed(1), 'gelap='+darkObj, 'margin='+marginC.toFixed(2)); return; }
     // ketajaman tepi (skor lunak): sampel gradien pada kontur inti
     let es=0, ec=0;
@@ -753,6 +760,11 @@ function detectBuildingsInCanvas(imgData, mpp, opts, boundaryPxRings, samples){
     const shapeFit=fitBuildingShape(contour, isCorePx, c, nc, mpp, w, h);
     const poly=shapeFit.poly;
     if (poly.length<3){ ddbg('L'+level, 'poly-pendek', ccx.toFixed(0), ccy.toFixed(0)); return; }
+    /* filter luas FINAL pada poligon jadi (ala Mapflow): komponen awal sudah
+     * lolos minPx, tapi bentuk akhir bisa menyusut/membesar — cek ulang luas
+     * nyata (m²) poligon final, sadar-zoom lewat mpp. */
+    const luasFinalM2=polyAreaShoelace(poly)*mpp*mpp;
+    if (luasFinalM2<(opts.minM2||15) || luasFinalM2>(opts.maxM2||2000)){ ddbg('L'+level, 'luas-final', ccx.toFixed(0), ccy.toFixed(0), luasFinalM2.toFixed(1)+'m2'); return; }
     accepted.push({ polyPx:poly, cx:ccx, cy:ccy, n:nc, bw, bh,
       minx:c.minx, maxx:c.maxx, miny:c.miny, maxy:c.maxy,
       mode:supervisedMode?'scp':'klasik', atap, conf, rectFill, level,
