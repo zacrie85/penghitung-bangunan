@@ -1,0 +1,5 @@
+# artefak model besar — regenerasi: make_ai_data.py / export_and_test_yolo.py
+scripts/ai_models/*.pt
+scripts/ai_models/flkennedy_best.onnx
+scripts/ai_models/vis_*.png
+.env

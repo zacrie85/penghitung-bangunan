@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Lembar Kontak: Video Tutorial QGIS + Mapflow\n\n---\n\n## Frame t=045s — 1. Area Selection\n\n**Teks UI yang terbaca:**\n- Menu bar QGIS: *Settings, Plugins, Vector, Raster, Database, Web, Mesh, Processing, Help*\n- Panel **Browser**: Favorites, Spatial Bookmarks, Home, C:\\, D:\\, E:\\, F:\\, G:\\, GeoPackage, SpatialLite, PostGIS, MSSQL, Oracle, DB2, WCS/WMTS, XYZ Tiles, **google.sat** (terpilih), OpenStreetMap, WCS, WFS / OGC API - Features, OGC API - Maps, ArcGIS REST Server, ArcGisFeatureServer, GeoNode\n- Kanvas peta: citra dunia (bluesmarble)\n- Baris status: Coordinate 7420-39.97968, Scale 1:220,512,250, Magnifier 100%, Rotation 0,0°, Render, EPSG:3857\n- Overlay teks merah besar: **\"1. Area Selection.\"**\n- Watermark: GTT\n- Taskbar Windows: suhu 26°C Rain, ENG, 09:40 AM, 24.08.2022\n\n**Aktivitas pengguna:** Membuka QGIS, menambahkan layer XYZ Tiles \"google.sat\" (citra satelit Google) dari panel Browser ke kanvas peta. Tahap awal tutorial: persiapan memilih area kerja.\n\n---\n\n## Frame t=120s — Dialog Save Layer As\n\n**Teks UI yang terbaca:**\n- Dialog **\"Save Layer As\"**\n- Panel Layers: google.sat, OpenStreetMap\n- Pada dialog: navigasi folder (The PC, 3D Objects, Desktop, Documents, Downloads, Music, Pictures, Videos, Local Disc (C:), WBFS (E:)), breadcrumb *Experiments > mapflow*, tombol New folder, pesan \"No items match your search.\"\n- Field **File name**: \"aoi\"\n- **Save as type**: ESRI Shapefile (*.shp *.SHP)\n- Tombol: Save, Cancel, Hide Folders; serta OK, Cancel, Help\n- Status bar: Coordinate -104.8598,5.1125867, Scale 1:8853, Magnifier 100%, Rotation 0,0°, Render, EPSG:3857\n\n**Aktivitas pengguna:** Menyimpan layer/area of interest (AOI) hasil digitasi sebagai shapefile bernama \"aoi\" dalam format ESRI Shapefile melalui dialog Save Layer As, di folder Experiments\\mapflow.\n\n---\n\n## Frame t=210s — Digitasi AOI di QGIS\n\n**Teks UI yang terbaca:**\n- Menu bar QGIS: *Settings, Plugins, Vector, Raster, Database, Web, Mesh, Processing, Help*\n- Panel **Layers**: aoi (layer yang sedang ditandai/diedit), google.sat, OpenStreetMap\n- Kanvas peta: citra satelit resolusi tinggi kawasan perumahan dengan poligon merah (batas AOI) yang digambar di atasnya\n- Baris status: Coordinate -124.1704,1.125914, Scale 1:4926, Magnifier 100%, Rotation 0,0°, Render, EPSG:3857\n- Taskbar: 26°C Rain, ENG, 08:16 AM, 24.08.2022\n\n**Aktivitas pengguna:** Menggambar/menampilkan poligon AOI (garis merah) di atas citra satelit untuk menentukan area yang akan diproses dengan Mapflow.\n\n---\n\n## Frame t=300s — Situs TempMail\n\n**Teks UI yang terbaca:**\n- Tab browser: \"Temp Mail - Disposable Tempor...\"\n- Header situs: **TEMPMAIL**, tombol App Store, Google Play, Temp Number, **Premium**\n- Bagian utama: **\"Your Temporary Email Address\"**, kolom \"Loading...\", ikon copy dan refresh\n- Teks penjelas: \"Forget about spam, advertising mailings, hacking and attacking robots. Keep your real mailbox clean and secure. Temp Mail provides temporary, secure, anonymous, free, disposable email address.\"\n- Tombol: Copy, Refresh, Change, Delete\n- Tabel: SENDER, SUBJECT, VIEW (kosong)\n- Taskbar: 26°C Rain, ENG, 08:19 AM, 24.08.2022\n\n**Aktivitas pengguna:** Membuat/menyiapkan alamat email sementara (temp mail) — kemungkinan untuk mendaftar akun Mapflow tanpa memakai email pribadi.\n\n---\n\n## Frame t=360s — Dasbor Mapflow (Projects)\n\n**Teks UI yang terbaca:**\n- Tab browser: mapflow.ai (URL: mapflow.ai/en/projects)\n- Header situs: **mapflow**, kolom \"Search for a projects\", saldo kredit **250**, ikon pengguna\n- Halaman **Projects**, tombol **+ Create project**\n- Popup notifikasi: **\"You've got a free credits! You received 250 free credits to get started with Mapflow!\"** dengan tombol **Got it!**\n- Kartu proyek: **Demo processings** — \"You can preview and use any data in this demo project\", \"Updated just now\"\n- Watermark GTT\n- Taskbar: 26°C Rain, ENG, 08:20 AM, 24.08.2022\n\n**Aktivitas pengguna:** Berhasil masuk ke akun Mapflow dan melihat halaman Projects; menerima popup 250 kredit gratis dan akan menutupnya. Registrasi via email sementara telah berhasil.\n\n---\n\n## Frame t=385s — Halaman API Mapflow (API Token)\n\n**Teks UI yang terbaca:**\n- Tab browser: mapflow.ai (URL: mapflow.ai/en/account/api)\n- Header situs: **mapflow**, \"Press to search\", saldo **250**\n- Tab halaman: **User Info**, **API** (aktif)\n- Dialog **\"Your api token\"** (tombol tutup X), peringatan: \"Make sure you save the token, otherwise you will need to reissue it\"\n- Isi token (tersamar): \"bGltbzIvODA3NkE2YX0xYS5jb206dWpyY1Y1EwekSMdmE2 / N2FNam5SQmQ=\" (teks acak/encoded)\n- Tombol **Copy**\n- Tombol/link: **\"Read more in the docs\"**\n- Taskbar: 26°C Rain, ENG, 08:21 AM, 24.08.2022\n\n**Aktivitas pengguna:** Membuka halaman API di akun Mapflow dan menyalin API token (tombol Copy) — token ini nantinya digunakan untuk menghubungkan plugin Mapflow di QGIS dengan akun Mapflow.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796610853,
+  "id": "202612071033450c6fa9f176b24b7f",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202612071033450c6fa9f176b24b7f",
+  "usage": {
+    "completion_tokens": 1549,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 4305,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 5854
+  }
+}

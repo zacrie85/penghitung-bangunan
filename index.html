@@ -3,9 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Penghitung Bangunan — memuat…</title>
-<script>location.replace('PenghitungBangunan.html');</script>
-<style>body{font-family:'Segoe UI',system-ui,sans-serif;background:#0b1220;color:#e7eef8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}a{color:#2dd4bf}</style>
+<title>Penghitung Bangunan — Pilih Versi Aplikasi</title>
+<style>
+  :root{ --bg:#0e1726; --card:#152238; --line:#223454; --txt:#e8eef9; --mut:#93a4c3; --acc:#2dd4bf; --acc2:#3b82f6; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ min-height:100vh; background:radial-gradient(1200px 600px at 20% -10%, #1b2a47 0%, var(--bg) 55%); color:var(--txt);
+        font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif; padding:clamp(16px,4vw,40px); }
+  .wrap{ max-width:980px; margin:0 auto; }
+  h1{ font-size:clamp(1.5rem,4.6vw,2.2rem); line-height:1.25; text-align:center; margin-bottom:.4rem; }
+  h1 span{ color:var(--acc); }
+  p.sub{ color:var(--mut); font-size:clamp(.92rem,2.6vw,1.05rem); line-height:1.65; text-align:center; margin-bottom:1.6rem; }
+  .duo{ display:flex; gap:16px; align-items:stretch; flex-wrap:wrap; }
+  .card{ flex:1 1 320px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:clamp(20px,4vw,30px); box-shadow:0 18px 50px rgba(0,0,0,.45); display:flex; flex-direction:column; }
+  .card h2{ font-size:clamp(1.1rem,3vw,1.35rem); margin-bottom:.4rem; }
+  .card .tag{ display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.4px; text-transform:uppercase; border-radius:999px; padding:3px 10px; margin-bottom:.7rem; }
+  .tag.a{ background:rgba(45,212,191,.15); color:var(--acc); border:1px solid rgba(45,212,191,.4); }
+  .tag.b{ background:rgba(59,130,246,.15); color:#93c5fd; border:1px solid rgba(59,130,246,.4); }
+  .card p{ color:var(--mut); font-size:clamp(.85rem,2.3vw,.92rem); line-height:1.7; margin-bottom:1rem; }
+  .cta{ display:block; text-align:center; text-decoration:none; font-weight:700; font-size:clamp(.98rem,2.8vw,1.08rem);
+        color:#04211d; background:linear-gradient(135deg,var(--acc),#4ade80); padding:clamp(13px,3vw,16px) 20px; border-radius:14px; margin-top:auto; }
+  .cta.blue{ color:#041431; background:linear-gradient(135deg,#60a5fa,#3b82f6); }
+  .cta small{ display:block; font-weight:500; font-size:.78em; opacity:.85; margin-top:.3rem; }
+  .row{ display:flex; gap:10px; margin-top:12px; }
+  .row a{ flex:1; text-align:center; text-decoration:none; color:var(--txt); border:1px solid var(--line); background:#0f1a2e;
+          padding:11px 8px; border-radius:12px; font-size:clamp(.8rem,2.2vw,.88rem); }
+  .row a:hover{ border-color:var(--acc2); }
+  ul{ margin:.9rem 0 0; padding-left:1.15rem; color:var(--mut); font-size:clamp(.8rem,2.2vw,.88rem); line-height:1.75; }
+  ul b{ color:var(--txt); }
+  footer{ margin-top:1.6rem; color:#5f7295; font-size:.8rem; text-align:center; }
+</style>
 </head>
-<body><p>Jika tidak teralihkan otomatis, <a href="PenghitungBangunan.html">buka aplikasi di sini</a>.</p></body>
+<body>
+<main class="wrap">
+  <h1>🏠 Penghitung Bangunan <span>Dua Versi</span></h1>
+  <p class="sub">Hitung bangunan dari citra satelit / foto udara — pilih versi yang pas untuk pekerjaan Anda. Keduanya berjalan langsung di browser.</p>
+  <div class="duo">
+    <section class="card">
+      <span class="tag b">Versi AI YOLOv8 · v1.3.3</span>
+      <h2>Penghitung Bangunan Otomatis</h2>
+      <p>Mesin deteksi klasik &ldquo;gaya SCP&rdquo; dengan sampel pengguna, plus mode <b>AI YOLOv8</b> (poligon &amp; OBB) dengan model tertanam di berkas HTML.</p>
+      <ul>
+        <li><b>Mode AI</b>: YOLOv8s-seg INT8 (MIT) tertanam — juga mendukung model <b>.onnx</b> Anda sendiri (detect / seg / OBB).</li>
+        <li><b>Atap gelap</b> terbaca: kandidat gelap ber-acuan bagian terang sekitar + pemecah rumah deret.</li>
+        <li><b>Ekspor</b>: KML, KMZ, Excel (.xlsx) berisi luas &amp; keyakinan tiap bangunan.</li>
+      </ul>
+      <a class="cta blue" href="Penghitung-Bangunan.html">🤖 Buka Versi AI YOLOv8
+        <small>±31 MB (model AI tertanam) — muat pertama mohon tunggu sebentar</small>
+      </a>
+    </section>
+    <section class="card">
+      <span class="tag a">Versi Ringan Offline · v2.3</span>
+      <h2>Penghitung Bangunan + Mode Alur Kerja</h2>
+      <p>Satu berkas HTML <b>±135 KB tanpa model</b>, 100% offline. Punya <b>Mode Alur Kerja ala Roboflow</b>: Input → deteksi_ai → definis_properti + visualisasi_kotak_pembatas → tampilan_teks → Keluaran.</p>
+      <ul>
+        <li><b>Alur Roboflow</b>: output_image (kotak cyan bernomor + label <i>Bangunan terdeteksi: N</i>), jumlah_bangunan, prediksi JSON, kesalahan_deteksi.</li>
+        <li><b>Deteksi</b>: kotak sederhana &amp; AI titik→bentuk atap (OBIA ala eCognition), bernomor per bangunan.</li>
+        <li><b>Peta &amp; ekspor</b>: OSM/satelit, batas KML/KMZ, ekspor Excel / PDF / KMZ / CSV / PNG + installer Windows.</li>
+      </ul>
+      <a class="cta" href="PenghitungBangunan.html">🔄 Buka Versi Alur Kerja (v2.3)
+        <small>ringan &amp; langsung jalan — tanpa unduh model</small>
+      </a>
+    </section>
+  </div>
+  <footer>v1.3.3 + v2.3 · dibuat dengan ZCode · peta © OpenStreetMap contributors, citra © Esri</footer>
+</main>
+</body>
 </html>

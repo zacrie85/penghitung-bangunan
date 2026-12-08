@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Transkrip dan Penjelasan per Frame\n\n## t=560s — Pengaturan Simbologi Layer Buildings\n\n**Teks UI terbaca:**\n- Dialog \"Layer Properties – buildings\" dengan tab: Information, Source, Symbology, Labels, Masks, Diagrams, 3D View, Fields, Attributes Form, Join, Auxiliary Storage, Actions, Display, Rendering, Variables, Metadata, Dependencies\n- Dialog \"Symbol Settings\": Unit: Millimeters, Opacity 100.0 %, Color (biru), daftar Favorites: gradient plasma, gray 3 fill, hashed black /, hashed black \\, tombol Save Symbol, Advanced, OK, Cancel, Help\n- Panel Layers: Mapflow, Aoi, buildings (dengan sub-item 101, 102, 105), buildings image, google sat, OpenStreetMap\n- Status bar: Coordinate -10438246.4, 5122448.7, Scale 1:3506, Magnifier 100%, Rotation 0.0°, Render, EPSG:3857, jam 08:30 AM, 26°C Rain, ENG, 24.08.2022\n\n**Aktivitas:** Pengguna membuka Layer Properties pada layer \"buildings\" dan mengubah simbologi garis menjadi outline berwarna biru (mengedit Symbol settings, stroke \"Simple line\"). Peta di latar menampilkan bangunan hasil ekstraksi dengan outline ungu/biru.\n\n## t=585s — Melihat Hasil Simbologi Baru\n\n**Teks UI terbaca:**\n- Menu bar: Settings, Plugins, Vector, Raster, Database, Web, Mesh, Processing, Help\n- Panel Layers: Mapflow, Aoi, buildings (101, 102, 105), buildings image, google sat, OpenStreetMap\n- Status bar: Coordinate -10417793.0, 5122509.8, Scale 1:1306, Magnifier 100%, Rotation 0.0°, Render, EPSG:3857, 08:29 AM, 26°C Rain, 24.08.2022\n\n**Aktivitas:** Pengguna memeriksa hasil perubahan simbologi: layer buildings ditampilkan sebagai polygon berwarna (merah muda, hijau, ungu, biru muda) di atas citra satelit. Layer buildings sedang di-highlight/dipilih di panel Layers, dengan checkbox layer google sat/OpenStreetMap dimatikan agar citra hasil ekstraksi terlihat.\n\n## t=610s — Membuka Dialog Mapflow (Riwayat Pemrosesan)\n\n**Teks UI terbaca:**\n- Dialog \"Mapflow\" dengan tab: Processing, Providers, Settings, Help\n- Field: Name, Area: Aoi [EPSG:4326], Mapflow model: Roads, Imagery source: Mapbox, opsi \"Use image extent\", \"Use cache: https://cache.arcg...\", tombol \"Start processing\"\n- Tabel: kolom Name, Model, Status, Progress %, Area, sq. km, Created\n  - Baris 1: road | Roads | OK | 100 | 0.34 | 2022-08-24 08:28\n  - Baris 2: buildings | Buildings | OK | 100 | 0.34 | 2022-08-24 08:22\n- Tombol: Log out, Delete; teks \"Processing limit: 40.32 sq. km\"\n- Panel Layers sama seperti sebelumnya\n- Status bar: EPSG:3857, 08:29 AM, 26°C Rain, 24.08.2022\n\n**Aktivitas:** Pengguna membuka panel Mapflow untuk menampilkan riwayat dua pemrosesan (ekstraksi \"roads\" dan \"buildings\", keduanya selesai 100%). Latar peta menampilkan hasil ekstraksi jalan (garis merah/oranye) dan bangunan biru muda.\n\n## t=635s — Menghapus Fitur dengan Alat Editing\n\n**Teks UI terbaca:**\n- Toolbar digitizing dengan angka \"12\" dan unit \"px\" (toleransi snapping/editing)\n- Panel Layers: Mapflow, road, road image, Aoi, buildings (101, 102, 105), buildings image, google sat, OpenStreetMap\n- Status bar: \"1 feature(s) selected.\" — Coordinate -10413844.6, 5125527.0, Scale 1:1156, Magnifier 100%, Rotation 0.0°, Render, EPSG:3857, 08:29 AM, 26°C Rain, 24.08.2022\n\n**Aktivitas:** Pengguna sedang mengedit layer \"road\": memilih fitur jalan pada peta (terlihat ter-highlight merah) lalu menghapusnya dengan alat delete/reshape — 1 fitur terpilih dan dihapus dari hasil ekstraksi jalan otomatis. Bangunan hasil ekstraksi tampil berwarna biru dan ungu.\n\n## t=660s — Melihat Hasil Ekstraksi Jalan di Atas OpenStreetMap\n\n**Teks UI terbaca:**\n- Panel Layers: Mapflow, road (terpilih), road image, Aoi, buildings (101, 102, 105), buildings image, google sat, OpenStreetMap (dicentang)\n- Status bar: \"0 feature(s) selected on layer buildings.\" — Coordinate -10418552.1, 5124477.0, Scale 1:2712, Magnifier 100%, Rotation 0.0°, Render, EPSG:3857, 08:30 AM, 26°C Rain, 24.08.2022\n- Label pada peta terbaca sebagian: \"Jacaranda Ave\", \"McCoy Circuit\", \"View Ct\" (nama jalan)\n\n**Aktivitas:** Pengguna menampilkan layer OpenStreetMap sebagai basemap untuk membandingkan hasil ekstraksi jalan (garis oranye/merah) dan bangunan (polygon biru) terhadap data OSM. Zoom diperkecil untuk melihat area lebih luas hasil ekstraksi jalan.\n\n## t=680s — Frame Penutup (Outro)\n\n**Teks UI terbaca:**\n- Teks besar tulisan tangan: \"THAN\" (kemungkinan bagian dari \"THANKS\"/\"THANK YOU FOR WATCHING\")\n\n**Aktivitas:** Frame outro/penutup video, menampilkan animasi teks ucapan terima kasih, tidak ada aktivitas QGIS.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796610907,
+  "id": "2026120710343962d193c41b574dba",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026120710343962d193c41b574dba",
+  "usage": {
+    "completion_tokens": 1463,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 4341,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 5804
+  }
+}
