@@ -82,6 +82,42 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
 .m-card h3{margin:0;font-size:.98rem}
 .m-card label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
 @media(max-width:920px){main{flex-direction:column}#panel{width:auto;flex:1 1 auto}#stage{height:56vh;min-height:300px}header{padding:10px 12px}}
+/* ===== Mode Alur Kerja (ala Roboflow Workflow) ===== */
+#wfPanel{position:absolute;inset:0;overflow:auto;padding:16px 14px 34px;display:none;background:radial-gradient(circle at 50% -10%,#0d1830,#060b14);z-index:4}
+#wfBar{max-width:780px;margin:0 auto 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#wfBar .btn{flex:0 0 auto}
+.wf-flow{max-width:780px;margin:0 auto;display:flex;flex-direction:column}
+.wf-conn{width:2px;height:24px;margin:0 auto;border-left:2px dashed #2c4062}
+.wf-row{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+.wf-row>.wf-node{flex:1;min-width:250px}
+.wf-node{position:relative;background:#131c30;border:1px solid #263449;border-radius:12px;padding:12px 14px 12px 17px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+.wf-node::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:12px 0 0 12px;background:var(--wfc,#64748b)}
+.wf-head{display:flex;align-items:center;gap:10px}
+.wf-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.02rem;background:rgba(255,255,255,.06);border:1px solid #2a3a55;flex:0 0 auto}
+.wf-tt{font-weight:700;font-size:.9rem}
+.wf-st{font-size:.72rem;color:var(--muted);margin-top:1px}
+.wf-dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:#475569;flex:0 0 auto}
+.wf-node.run{border-color:var(--wfc,#64748b)}
+.wf-node.run .wf-dot{background:#fbbf24;animation:wfpulse 1s infinite}
+.wf-node.ok{border-color:#2f4d3f}
+.wf-node.ok .wf-dot{background:#22c55e}
+.wf-node.err{border-color:rgba(239,68,68,.6)}
+.wf-node.err .wf-dot{background:#ef4444}
+@keyframes wfpulse{50%{opacity:.3}}
+.wf-body{margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.wf-chip{display:inline-flex;align-items:center;gap:6px;background:#0e1728;border:1px solid #2a3a55;border-radius:8px;padding:4px 10px;font-size:.76rem;color:var(--muted);width:max-content;max-width:100%}
+.wf-chip b{color:var(--text)}
+.wf-out{display:flex;align-items:center;gap:8px;background:#0e1728;border:1px solid #2a3a55;border-radius:8px;padding:7px 10px;flex-wrap:wrap;font-size:.78rem}
+.wf-out .nm{font-weight:600}
+.wf-out .src{color:#a78bfa;font-size:.68rem;border:1px solid rgba(167,139,250,.4);border-radius:6px;padding:1px 6px;background:rgba(167,139,250,.08);white-space:nowrap}
+.wf-big{font-size:1.6rem;font-weight:800;color:#2dd4bf;line-height:1}
+#wfCv{position:static;width:100%;max-width:100%;height:auto;display:block;border:1px solid #263449;border-radius:8px;background:#0a0f1a}
+.wf-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.78rem}
+.wf-kv span{color:var(--muted)}
+.wf-kv b{color:var(--text);text-align:right}
+#wfTextOut{font-weight:700;background:#0e1728;border:1px solid #2a3a55;border-radius:8px;padding:8px 12px;font-size:.88rem}
+.wf-note{font-size:.73rem;color:var(--muted)}
+@media(max-width:640px){.wf-row{flex-direction:column}.wf-row>.wf-node{min-width:0}}
 </style>
 </head>
 <body>
@@ -102,6 +138,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
     <div class="tabs">
       <button class="tab active" id="tabImage">🖼️ Mode Gambar</button>
       <button class="tab" id="tabMap">🗺️ Mode Peta — OpenStreetMap / Satelit</button>
+      <button class="tab" id="tabWF">🔄 Mode Alur Kerja</button>
     </div>
     <div id="stage" data-tool="pan">
       <canvas id="base"></canvas>
@@ -127,6 +164,59 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
         <button id="zout" title="Perkecil">−</button><span id="zlvl">—</span>
         <button id="zin" title="Perbesar">+</button><button id="zfit" title="Muat ke layar">⤢</button>
       </div>
+      <div id="wfPanel">
+        <div id="wfBar">
+          <button class="btn primary" id="wfRun">▶️ Jalankan Alur Kerja</button>
+          <span class="hint">Meniru alur Roboflow Anda: <b>Input → deteksi_ai → definisi_properti + visualisasi_kotak_pembatas → tampilan_teks → Keluaran</b> — berjalan 100% offline.</span>
+        </div>
+        <div class="wf-flow">
+          <div class="wf-node" id="wfNInput" style="--wfc:#60a5fa">
+            <div class="wf-head"><div class="wf-ico">📥</div><div><div class="wf-tt">Input</div><div class="wf-st">Data yang dibutuhkan alur kerja Anda untuk berjalan</div></div><div class="wf-dot"></div></div>
+            <div class="wf-body">
+              <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="wfUpload">📁 Unggah gambar</button><button class="btn" id="wfSample">🧪 Gambar contoh</button></div>
+              <div><span class="wf-chip">🖼️ <b>gambar</b></span></div>
+              <div class="wf-note" id="wfInputInfo">Belum ada gambar — unggah foto udara / screenshot Google Earth, atau pakai gambar contoh.</div>
+            </div>
+          </div>
+          <div class="wf-conn"></div>
+          <div class="wf-node" id="wfNDet" style="--wfc:#a78bfa">
+            <div class="wf-head"><div class="wf-ico">🤖</div><div><div class="wf-tt">deteksi_ai</div><div class="wf-st">Menganalisis citra → prediksi kotak pembatas bangunan (model offline, data tidak dikirim ke internet)</div></div><div class="wf-dot"></div></div>
+            <div class="wf-body">
+              <label class="sl"><span>Model</span><select id="wfMethod"><option value="obia">AI titik → bentuk atap (OBIA)</option><option value="bbox">Kotak sederhana (cepat)</option></select></label>
+              <label class="sl"><span>Mode atap</span><select id="wfMode"><option value="bright">Atap terang (umum)</option><option value="dark">Atap gelap</option></select></label>
+              <label class="sl"><span>Luas minimum <output id="wfMinOut">150 px²</output></span><input type="range" id="wfMin" min="10" max="3000" step="10" value="150"></label>
+              <div class="wf-note" id="wfDetInfo">Menunggu dijalankan…</div>
+            </div>
+          </div>
+          <div class="wf-conn"></div>
+          <div class="wf-row">
+            <div class="wf-node" id="wfNProp" style="--wfc:#f59e0b">
+              <div class="wf-head"><div class="wf-ico">⚙️</div><div><div class="wf-tt">definis_properti</div><div class="wf-st">Definisi Properti — merangkum hasil penghitungan</div></div><div class="wf-dot"></div></div>
+              <div class="wf-body"><div class="wf-kv" id="wfPropKV"><span>Menunggu dijalankan…</span><span></span></div></div>
+            </div>
+            <div class="wf-node" id="wfNVis" style="--wfc:#38bdf8">
+              <div class="wf-head"><div class="wf-ico">🖼️</div><div><div class="wf-tt">visualisasi_kotak_pembatas</div><div class="wf-st">Visualisasi Kotak Pembatas — kotak bernomor di tiap bangunan</div></div><div class="wf-dot"></div></div>
+              <div class="wf-body"><canvas id="wfCv" width="640" height="400"></canvas></div>
+            </div>
+          </div>
+          <div class="wf-conn"></div>
+          <div class="wf-node" id="wfNText" style="--wfc:#38bdf8">
+            <div class="wf-head"><div class="wf-ico">🔤</div><div><div class="wf-tt">tampilan_teks</div><div class="wf-st">Tampilkan Teks — label jumlah bangunan di atas gambar</div></div><div class="wf-dot"></div></div>
+            <div class="wf-body"><div id="wfTextOut">—</div></div>
+          </div>
+          <div class="wf-conn"></div>
+          <div class="wf-node" id="wfNOut" style="--wfc:#22c55e">
+            <div class="wf-head"><div class="wf-ico">📤</div><div><div class="wf-tt">Keluaran</div><div class="wf-st">Hasil yang dikembalikan oleh alur kerja</div></div><div class="wf-dot"></div></div>
+            <div class="wf-body">
+              <div class="wf-out"><span class="nm">🖼️ output_image</span><button class="btn" id="wfDlPng">Unduh PNG</button></div>
+              <div class="wf-out"><span class="nm">🔢 jumlah_bangunan</span><span class="src">← definis_properti.output</span><b class="wf-big" id="wfCount" style="font-size:1.15rem">—</b></div>
+              <div class="wf-out"><span class="nm">📋 prediksi</span><span class="src">← deteksi_ai.predictions</span><button class="btn" id="wfDlJson">Unduh JSON</button></div>
+              <div class="wf-out"><span class="nm">🧯 kesalahan_deteksi</span><span class="src">← deteksi_ai.error_status</span><span id="wfErr" class="hint">—</span></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px"><button class="btn" id="wfDlXlsx">📊 Excel</button><button class="btn" id="wfDlPdf">📑 PDF</button><button class="btn" id="wfDlKmz">🌍 KMZ</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <p class="hint">Roda mouse = zoom · tahan <b>Spasi</b> + geser = pindah tampilan · klik kanan = hapus pin / titik batas terakhir · <b>Ctrl+Z</b> = batal · <b>Enter</b> = tutup poligon batas · dengan alat Geser: klik kotak deteksi = abaikan/sertakan</p>
   </section>
@@ -136,6 +226,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
         <li><b>Masukkan gambar</b> — Mode Peta: cari lokasi → zoom maksimal → <b>📷 Ambil sebagai gambar kerja</b> (geo otomatis); atau <b>📁 Unggah</b> / Ctrl+V screenshot Google Earth.</li>
         <li><b>Batas area (opsional)</b> — <b>📥 Impor KML/KMZ</b> atau ✍️ gambar poligon; hanya bangunan di dalam batas yang dihitung.</li>
         <li><b>Hitung &amp; ekspor</b> — pilih Metode deteksi, tekan <b>🔍 Jalankan deteksi</b>; angka muncul di atas tiap bangunan; lalu 📤 Excel / PDF / KMZ.</li>
+        <li><b>Mode Alur Kerja 🔄</b> — seperti Roboflow: tekan <b>▶️ Jalankan Alur Kerja</b> dan proses <b>Input → deteksi_ai → definisi_properti + visualisasi_kotak_pembatas → tampilan_teks → Keluaran</b> berjalan otomatis; unduh output_image (PNG), prediksi (JSON), Excel, PDF, KMZ.</li>
       </ol>
     </div></details>
     <details open><summary>🖼️ Gambar</summary><div class="sec">
@@ -211,7 +302,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2px 0}
       <hr>
       <p class="hint small">Pintasan: Spasi+geser = pindah · +/-/0 = zoom · Ctrl+Z = urungkan · Enter = tutup batas · Esc = batal draft · klik kanan = hapus pin/titik</p>
     </div></details>
-    <p class="hint small center">v2.2 · deteksi kotak sederhana &amp; ekstensi AI titik→bentuk atap · hitung &amp; ekspor 100% offline · mode peta (OSM/satelit) perlu internet · gambar &amp; data tidak dikirim ke internet</p>
+    <p class="hint small center">v2.3 · mode alur kerja ala Roboflow (Input → deteksi_ai → definisi_properti + visualisasi → tampilan_teks → keluaran) · deteksi kotak sederhana &amp; AI titik→bentuk atap · hitung &amp; ekspor 100% offline · mode peta (OSM/satelit) perlu internet · gambar &amp; data tidak dikirim ke internet</p>
   </aside>
 </main>
 <div id="toast" class="hidden"></div>
@@ -371,7 +462,7 @@ function loadImageFile(f) {
 
 function setImage(im, name) {
   img = im; imgName = name || '';
-  if (mode !== 'image') setMode('image');
+  if (mode !== 'image' && mode !== 'wf') setMode('image');
   markers = []; history = []; detections = [];
   measureDraft = null; bndDraft = null;
   applyBoundaryPixels();
@@ -2115,19 +2206,23 @@ function mapWheel(e) {
 /* --- pergantian mode --- */
 function setMode(m) {
   mode = m;
-  const isMap = m === 'map';
+  const isMap = m === 'map', isWf = m === 'wf';
   mapCv.style.display = isMap ? 'block' : 'none';
   el('mapBar').style.display = isMap ? 'flex' : 'none';
   el('mapAttr').style.display = isMap ? 'block' : 'none';
   base.style.display = isMap ? 'none' : 'block';
   ovl.style.display = isMap ? 'none' : 'block';
-  el('zoombar').style.display = isMap ? 'none' : 'flex';
-  el('dropHint').style.display = isMap ? 'none' : (img ? 'none' : 'flex');
+  el('zoombar').style.display = isMap || isWf ? 'none' : 'flex';
+  el('dropHint').style.display = (isMap || isWf || img) ? 'none' : 'flex';
+  el('wfPanel').style.display = isWf ? 'block' : 'none';
   el('tabMap').classList.toggle('active', isMap);
-  el('tabImage').classList.toggle('active', !isMap);
-  stage.style.cursor = isMap ? 'grab' : '';
+  el('tabImage').classList.toggle('active', m === 'image');
+  el('tabWF').classList.toggle('active', isWf);
+  const hintP = document.querySelector('.stage-wrap > p.hint');
+  if (hintP) hintP.style.display = isWf ? 'none' : '';
+  stage.style.cursor = '';
   if (isMap) mapDraw();
-  else draw();
+  else if (!isWf) draw();
 }
 
 /* --- pencarian lokasi (Nominatim, butuh internet) --- */
@@ -2397,6 +2492,7 @@ el('zfit').addEventListener('click', () => { if (img) fitView(); });
 /* mode peta */
 el('tabImage').addEventListener('click', () => setMode('image'));
 el('tabMap').addEventListener('click', () => setMode('map'));
+el('tabWF').addEventListener('click', () => setMode('wf'));
 document.querySelectorAll('#mapBar [data-layer]').forEach(b => b.addEventListener('click', () => {
   map.layer = b.dataset.layer;
   document.querySelectorAll('#mapBar [data-layer]').forEach(x => x.classList.toggle('active', x === b));
@@ -2409,9 +2505,221 @@ el('mapZin').addEventListener('click', () => mapZoomAt(stage.clientWidth / 2, st
 el('mapZout').addEventListener('click', () => mapZoomAt(stage.clientWidth / 2, stage.clientHeight / 2, -1));
 el('mapCapture').addEventListener('click', captureMap);
 
+/* ================= MODE ALUR KERJA (ala Roboflow Workflow) ================= */
+const wf = { busy:false, count:null, preds:[], err:null, done:{} };
+const WF_NODES = ['wfNInput','wfNDet','wfNProp','wfNVis','wfNText','wfNOut'];
+function wfNode(id, st) { const n = el(id); n.classList.remove('run','ok','err'); if (st) n.classList.add(st); }
+function wfReset() {
+  WF_NODES.forEach(i => wfNode(i, null));
+  wf.count = null; wf.preds = []; wf.err = null; wf.done = {};
+  el('wfCount').textContent = '—';
+  el('wfTextOut').textContent = '—';
+  el('wfErr').textContent = '—';
+  el('wfDetInfo').textContent = 'Menunggu dijalankan…';
+  el('wfPropKV').innerHTML = '<span>Menunggu dijalankan…</span><span></span>';
+  const c = el('wfCv');
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+const wfSleep = ms => new Promise(r => setTimeout(r, ms));
+function wfSyncInput() {
+  el('wfInputInfo').innerHTML = img
+    ? '✅ <b>' + (imgName || 'gambar') + '</b> — ' + img.width + ' × ' + img.height + ' px, siap diproses.'
+    : 'Belum ada gambar — unggah foto udara / screenshot Google Earth, atau pakai gambar contoh.';
+  wf.done.input = !!img;
+  if (img && !wf.busy) wfNode('wfNInput', 'ok');
+}
+function wfRR(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+/* node visualisasi_kotak_pembatas + tampilan_teks: hasil ala Roboflow (kotak cyan + label jumlah) */
+function wfRender() {
+  if (!img) return null;
+  const MAXW = 1400;
+  const sc = Math.min(1, MAXW / img.width);
+  const c = el('wfCv');
+  c.width = Math.max(1, Math.round(img.width * sc));
+  c.height = Math.max(1, Math.round(img.height * sc));
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.save(); g.scale(sc, sc);
+  const CY = '#22d3ee';
+  if (boundary && boundary.rings.length) {
+    for (const r of boundary.rings) {
+      if (r.length < 2) continue;
+      g.beginPath(); g.moveTo(r[0].x, r[0].y);
+      for (let i = 1; i < r.length; i++) g.lineTo(r[i].x, r[i].y);
+      g.closePath();
+      g.fillStyle = 'rgba(34,211,238,.10)'; g.fill();
+      g.setLineDash([10, 7]); g.lineWidth = 2.5; g.strokeStyle = CY;
+      g.stroke(); g.setLineDash([]);
+    }
+  }
+  const act = detections.filter(d => !d.excluded && counted(dCx(d), dCy(d)));
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const chip = (cx, cy, text) => {
+    g.font = '700 12px Segoe UI, sans-serif';
+    const w = g.measureText(text).width + 10, h = 17;
+    g.fillStyle = 'rgba(5,10,18,.82)'; g.fillRect(cx - w / 2, cy - h / 2, w, h);
+    g.strokeStyle = CY; g.lineWidth = 1; g.strokeRect(cx - w / 2, cy - h / 2, w, h);
+    g.fillStyle = '#67e8f9'; g.fillText(text, cx, cy + 0.5);
+  };
+  g.lineWidth = 2; g.strokeStyle = CY;
+  for (const d of act) {
+    if (d.rot) {
+      const r = d.rot, ca = Math.cos(r.ang), sa = Math.sin(r.ang), hw = r.w / 2, hh = r.h / 2;
+      g.beginPath();
+      [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([su, sv], i) => {
+        const px = r.cx + ca * su - sa * sv, py = r.cy + sa * su + ca * sv;
+        if (i) g.lineTo(px, py); else g.moveTo(px, py);
+      });
+      g.closePath();
+      g.fillStyle = 'rgba(34,211,238,.08)'; g.fill(); g.stroke();
+      let ty = 1e9, tx = r.cx;
+      for (const [su, sv] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) {
+        const py = r.cy + sa * su + ca * sv;
+        if (py < ty) { ty = py; tx = r.cx + ca * su - sa * sv; }
+      }
+      chip(tx, ty - 11, String(d.no));
+    } else {
+      g.fillStyle = 'rgba(34,211,238,.08)'; g.fillRect(d.x, d.y, d.w, d.h); g.strokeRect(d.x, d.y, d.w, d.h);
+      chip(d.x + d.w / 2, d.y - 11, String(d.no));
+    }
+  }
+  g.restore();
+  if (wf.count !== null) { /* tampilan_teks: label jumlah di pojok kiri atas */
+    const txt = 'Bangunan terdeteksi: ' + wf.count;
+    const fs = Math.max(13, Math.round(c.width / 42));
+    g.font = '700 ' + fs + 'px Segoe UI, sans-serif';
+    const tw = g.measureText(txt).width, padX = Math.round(fs * .7), padY = Math.round(fs * .45), rad = Math.round(fs * .4);
+    wfRR(g, 10, 10, tw + padX * 2, fs + padY * 2, rad);
+    g.fillStyle = 'rgba(3,8,16,.88)'; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(34,211,238,.55)'; g.stroke();
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(txt, 10 + padX, 10 + (fs + padY * 2) / 2 + 1);
+  }
+  return c;
+}
+
+/* node deteksi_ai.predictions */
+function wfPredictions() {
+  const mpp = mppEff();
+  return detections.filter(d => !d.excluded).map(d => {
+    const cx = dCx(d), cy = dCy(d);
+    const ll = geo ? pxToLatLon(cx, cy) : null;
+    return {
+      no: d.no,
+      jenis: d.rot ? 'persegi_mengikuti_atap' : 'kotak',
+      dalam_batas: counted(cx, cy),
+      kotak: d.rot
+        ? { cx: Math.round(d.rot.cx), cy: Math.round(d.rot.cy), w: Math.round(d.rot.w), h: Math.round(d.rot.h), sudut_deg: +(d.rot.ang * 180 / Math.PI).toFixed(1) }
+        : { x: Math.round(d.x), y: Math.round(d.y), w: Math.round(d.w), h: Math.round(d.h) },
+      luas_m2: mpp ? +((d.rot ? d.rot.w * d.rot.h : d.w * d.h) * mpp * mpp).toFixed(1) : null,
+      lat: ll ? +ll.lat.toFixed(7) : null,
+      lon: ll ? +ll.lon.toFixed(7) : null
+    };
+  });
+}
+
+/* runner: menjalankan seluruh alur langkah demi langkah */
+async function wfRun() {
+  if (wf.busy) return;
+  wf.busy = true;
+  const btn = el('wfRun');
+  btn.disabled = true; btn.textContent = '⏳ Menjalankan…';
+  wfReset();
+  try {
+    /* 1 ─ Input */
+    if (!img) throw new Error('Input: belum ada gambar. Tekan "Unggah gambar" atau "Gambar contoh" pada node Input.');
+    wfNode('wfNInput', 'run'); await wfSleep(420);
+    wfNode('wfNInput', 'ok'); wf.done.input = true;
+
+    /* 2 ─ deteksi_ai */
+    wfNode('wfNDet', 'run'); await wfSleep(380);
+    el('detMethod').value = el('wfMethod').value;
+    el('detMode').value = el('wfMode').value;
+    el('detMin').value = el('wfMin').value;
+    el('detSens').value = 0;
+    el('detSensOut').textContent = '0';
+    el('detMinOut').textContent = el('wfMin').value + ' px²';
+    syncDetUI();
+    await wfSleep(60);
+    runDetect();
+    const nPred = detections.filter(d => !d.excluded).length;
+    wf.preds = wfPredictions();
+    el('wfDetInfo').textContent = '✅ ' + nPred + ' prediksi (' + (el('wfMethod').value === 'obia' ? 'AI titik→bentuk atap' : 'kotak sederhana') + ')';
+    wfNode('wfNDet', 'ok'); wf.done.det = true;
+
+    /* 3a ─ definis_properti */
+    wfNode('wfNProp', 'run'); await wfSleep(420);
+    const cs = countSummary(), mpp = mppEff(), onlyIn = onlyInside();
+    wf.count = onlyIn ? cs.dIn + cs.mIn : cs.dAll + cs.mAll;
+    const luas = wf.preds.filter(p => p.dalam_batas || !onlyIn).reduce((s, p) => s + (p.luas_m2 || 0), 0);
+    el('wfPropKV').innerHTML =
+      '<span>jumlah_bangunan</span><b>' + wf.count + '</b>' +
+      '<span>deteksi otomatis</span><b>' + (onlyIn ? cs.dIn : cs.dAll) + '</b>' +
+      '<span>pin manual</span><b>' + (onlyIn ? cs.mIn : cs.mAll) + '</b>' +
+      (boundary ? '<span>dalam batas</span><b>' + (onlyIn ? 'ya — hanya yang di dalam dihitung' : 'tidak — semua dihitung') + '</b>' : '<span>batas area</span><b>tidak ada</b>') +
+      '<span>metode</span><b>' + (el('wfMethod').value === 'obia' ? 'AI titik→bentuk atap' : 'kotak sederhana') + '</b>' +
+      (mpp ? '<span>luas total (estimasi)</span><b>' + Math.round(luas).toLocaleString('id-ID') + ' m²</b>' : '<span>luas</span><b>kalibrasi belum dilakukan</b>');
+    wfNode('wfNProp', 'ok'); wf.done.prop = true;
+
+    /* 3b ─ visualisasi_kotak_pembatas */
+    wfNode('wfNVis', 'run'); await wfSleep(150);
+    if (!wfRender()) throw new Error('Visualisasi: gambar gagal dirender');
+    wfNode('wfNVis', 'ok'); wf.done.vis = true;
+
+    /* 4 ─ tampilan_teks */
+    wfNode('wfNText', 'run'); await wfSleep(380);
+    el('wfTextOut').textContent = 'Bangunan terdeteksi: ' + wf.count;
+    wfNode('wfNText', 'ok'); wf.done.text = true;
+
+    /* 5 ─ Keluaran */
+    wfNode('wfNOut', 'run'); await wfSleep(300);
+    el('wfCount').textContent = wf.count;
+    el('wfErr').textContent = '✅ tidak ada kesalahan';
+    wfNode('wfNOut', 'ok'); wf.done.out = true;
+    toast('Alur kerja selesai — jumlah_bangunan: ' + wf.count);
+  } catch (e) {
+    wf.err = e.message || String(e);
+    const run = WF_NODES.find(i => el(i).classList.contains('run'));
+    if (run) wfNode(run, 'err');
+    el('wfErr').textContent = '⚠️ ' + wf.err;
+    toast('Alur kerja gagal: ' + wf.err);
+  }
+  wf.busy = false;
+  btn.disabled = false; btn.textContent = '▶️ Jalankan Alur Kerja';
+}
+
+/* keluaran: unduh hasil */
+function wfNeedOut() { if (wf.count === null) { toast('Jalankan alur kerja dulu (▶️)'); return false; } return true; }
+el('wfRun').addEventListener('click', wfRun);
+el('wfUpload').addEventListener('click', () => el('fileInput').click());
+el('wfSample').addEventListener('click', () => { makeSample(); setTimeout(wfSyncInput, 60); });
+el('wfMin').addEventListener('input', () => { el('wfMinOut').textContent = el('wfMin').value + ' px²'; });
+el('fileInput').addEventListener('change', () => setTimeout(wfSyncInput, 80));
+el('wfDlPng').addEventListener('click', () => {
+  if (!wfNeedOut()) return;
+  saveBlob(dataURLBytes(el('wfCv').toDataURL('image/png')), 'alur-kerja-output_image.png', 'image/png');
+  toast('output_image (PNG) diunduh');
+});
+el('wfDlJson').addEventListener('click', () => {
+  if (!wfNeedOut()) return;
+  const j = JSON.stringify({ alur_kerja: 'penghitung-bangunan', dibuat: new Date().toISOString(), parameter: { model: el('wfMethod').value, mode_atap: el('wfMode').value, luas_min_px2: +el('wfMin').value }, jumlah_bangunan: wf.count, prediksi: wf.preds }, null, 2);
+  saveBlob(new TextEncoder().encode(j), 'alur-kerja-prediksi.json', 'application/json');
+  toast('prediksi (JSON) diunduh');
+});
+el('wfDlXlsx').addEventListener('click', () => { if (!wfNeedOut()) return; const f = buildXLSX(); saveBlob(f.bytes, f.name, f.type); });
+el('wfDlPdf').addEventListener('click', () => { if (!wfNeedOut()) return; const f = buildPDF(); saveBlob(f.bytes, f.name, f.type); });
+el('wfDlKmz').addEventListener('click', () => { if (!wfNeedOut()) return; const f = buildKMZ(); if (f) saveBlob(f.bytes, f.name, f.type); });
+
 /* ================= INIT ================= */
-if (window.ResizeObserver) new ResizeObserver(() => { if (mode === 'map') mapDraw(); else draw(); }).observe(stage);
-else window.addEventListener('resize', () => { if (mode === 'map') mapDraw(); else draw(); });
+if (window.ResizeObserver) new ResizeObserver(() => { if (mode === 'map') mapDraw(); else if (mode !== 'wf') draw(); }).observe(stage);
+else window.addEventListener('resize', () => { if (mode === 'map') mapDraw(); else if (mode !== 'wf') draw(); });
 setMode('image');
 syncAdjOut();
 updateBndInfo(); updateGeoInfo(); updateScaleInfo();
@@ -2419,7 +2727,7 @@ draw();
 
 /* hook pengujian (tidak mengganggu pengguna) */
 window.APP = {
-  version: '2.2',
+  version: '2.3',
   loadSample: makeSample,
   runDetect,
   setMode,
@@ -2459,7 +2767,12 @@ window.APP = {
   parseKML: t => parseKMLText(t, 'KML(uji)'),
   importBndFile: f => readBoundaryFile(f),
   inflateRaw,
-  setMethod: m => { el('detMethod').value = m; syncDetUI(); }
+  setMethod: m => { el('detMethod').value = m; syncDetUI(); },
+  wf: {
+    run: wfRun, render: wfRender, syncInput: wfSyncInput,
+    state: () => ({ busy: wf.busy, count: wf.count, err: wf.err, nPred: wf.preds.length, done: { ...wf.done } }),
+    info: () => ({ img: img ? [img.width, img.height] : null, method: el('wfMethod').value, mode: el('wfMode').value, min: el('wfMin').value })
+  }
 };
 
 </script>
